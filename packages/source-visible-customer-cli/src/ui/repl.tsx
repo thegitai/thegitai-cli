@@ -1,3 +1,5 @@
+import { keybindingsPath, prepareKeybindings, watchKeybindings } from '../keybindings-file.js';
+import type { ShortcutOverrides } from '../keyboard-shortcuts.js';
 import { sessionMcp } from '../mcp-client.js';
 import { projectModelEffort, readProjectModelEfforts, saveProjectModelEffort, type ProjectModelEfforts } from '../project-model-preferences.js';
 import { REASONING_EFFORT_LABELS, type ReasoningEffort } from '../reasoning-effort.js';
@@ -19,6 +21,7 @@ import {
   formatTodoProgress,
   pickThinkingFallbackPhrase,
   renderTranscriptEntryLines,
+  transcriptLiveRowCount,
   THINKING_FALLBACK_PHRASES,
   userInputViewportForFrame,
   type BackgroundJobDisplay,
@@ -33,7 +36,16 @@ import {
   backendFor,
   createNotificationQueue,
 } from './tui/desktop-notification.js';
-import { readPreferences, writePreferences } from '../preferences.js';
+import { readPreferences, writePreferences, type VoiceMode } from '../preferences.js';
+import {
+  createVoiceDictation,
+  isRemoteSession,
+  voiceErrorMessage,
+  voiceKeyLabel,
+  type VoiceActivity,
+  type VoiceTuiEvent,
+} from './tui/voice-dictation.js';
+import { openVoiceStream, transcribeRecording } from '../api/voice.js';
 import { createTerminalTitleController } from './tui/terminal-title.js';
 import {
   captureTerminalWrites,
@@ -70,7 +82,7 @@ export {
   SLASH_COMMANDS,
   slashCommandMatchesToken,
 };
-import type { TuiChildMessage } from './tui/types.js';
+import type { TuiChildMessage, TuiKeyEvent } from './tui/types.js';
 import { composerInputWidth, frameContentWidth } from './tui/composer-layout.js';
 import {
   agentModeLabel,
@@ -93,7 +105,7 @@ import {
   type BackgroundJobSnapshot,
 } from '../background-jobs.js';
 import { clearTodos, listTodos, setTodoSession } from '../todo-list.js';
-import { setScratchSession } from '../scratch-dir.js';
+import { ensureSessionScratchDir, setScratchSession } from '../scratch-dir.js';
 import { setImageStoreSession } from '../core/session-image-store.js';
 import { runMemoryCommand } from '../memory/command.js';
 import { cancelActiveCommand } from '../executor.js';
@@ -106,6 +118,7 @@ import {
 import {
   authenticationErrorMessage,
   isAuthenticationError,
+  ServerApiError,
 } from '../api/http.js';
 import { buildRefusalNotice } from '../quota-notice.js';
 import { createUsageNoticeTracker } from '../usage-notice.js';
@@ -138,6 +151,7 @@ import {
   applySessionSnapshot,
   listSessionMetadata,
   loadSessionSnapshot,
+  readGitBranch,
   saveSessionState,
   sessionHasUserMessage,
   type SessionMetadata,
@@ -148,8 +162,15 @@ import type {
   ToolCall,
 } from '../types.js';
 import { truncate } from '../utils.js';
+import { TOOL_MAP } from '../tools/index.js';
+import {
+  countStep,
+  EMPTY_TURN_STEPS,
+  turnStepFields,
+  type TurnSteps,
+} from './turn-steps.js';
 import { readClipboardImage, writeClipboardText } from '../core/clipboard.js';
-import { openUrl } from '../core/open-url.js';
+import { isWebLink, localLinkPath, openUrl } from '../core/open-url.js';
 import { formatAboutCard, formatInteractiveHelpText } from '../help-text.js';
 import {
   buildPastePlaceholder,
@@ -162,7 +183,7 @@ import {
   MAX_PROMPT_HISTORY_ENTRIES,
 } from './prompt-history-store.js';
 
-type TranscriptKind = 'assistant' | 'diff' | 'error' | 'system' | 'tool' | 'user';
+type TranscriptKind = 'assistant' | 'diff' | 'error' | 'system' | 'tool' | 'update' | 'user';
 
 const RESPONSE_STREAM_CHUNK_SIZE = 4;
 const RESPONSE_STREAM_DELAY_MS = 8;
@@ -190,6 +211,7 @@ export function* buildResponseStreamBodies(responseText: string): Generator<stri
 interface ToolTranscriptEvent {
   call: ToolCall;
   result: any;
+  reportedByServer?: boolean;
 }
 
 interface TranscriptEntry {
@@ -201,6 +223,9 @@ interface TranscriptEntry {
   kind: TranscriptKind;
   note?: string;
   preformatted?: boolean;
+  steps?: string;
+  commands?: Array<{ text: string; failed: boolean }>;
+  moreCommands?: number;
   title: string;
   todoList?: TodoDisplayItem[];
 }
@@ -266,6 +291,7 @@ interface ApprovalPromptState {
   body: string;
   diffPreview?: DiffPreviewModel;
   filePath?: string;
+  reason?: string;
 
   options: PermissionOption[];
   returnStatus: string;
@@ -367,7 +393,12 @@ interface ShellState {
   modelPickerOpen: boolean;
   modelPickerEfforts?: ProjectModelEfforts;
   reasoningEffort: ReasoningEffort;
+  shortcuts: ShortcutOverrides;
   shortcutsOpen: boolean;
+  voice: VoiceActivity | null;
+  voiceEnabled: boolean;
+  voiceHint: boolean;
+  voiceMode: VoiceMode;
   skillsPickerIndex: number;
   skillsPickerItems: SkillsPickerItem[];
   skillsPickerOpen: boolean;
@@ -409,14 +440,23 @@ interface ShellState {
 
 interface ShellStore {
   appendEntry: (entry: TranscriptEntryDraft) => number;
-  appendEntries: (entries: TranscriptEntryDraft[]) => number[];
+  appendEntries: (
+    entries: TranscriptEntryDraft[],
+    scrollOffset?: number,
+    changes?: Partial<ShellState>,
+  ) => number[];
+  removeEntry: (id: number) => void;
   appendWorkingTool: (entry: TranscriptEntryDraft) => void;
   getState: () => ShellState;
   replaceTranscript: (entries: TranscriptEntryDraft[]) => void;
   setState: (nextState: ShellState) => void;
   subscribe: (listener: () => void) => () => void;
   update: (updater: (state: ShellState) => ShellState) => void;
-  updateEntry: (id: number, changes: Partial<Omit<TranscriptEntry, 'id'>>) => void;
+  updateEntry: (
+    id: number,
+    changes: Partial<Omit<TranscriptEntry, 'id'>>,
+    scrollOffset?: number,
+  ) => void;
 }
 
 export interface ClientInteractiveOutcome {
@@ -436,6 +476,7 @@ export interface ClientInteractiveOptions {
   appendPromptHistory: (prompt: string) => void;
   usageText: () => Promise<string>;
   initialPrompt?: string;
+  temporaryModelPreferences?: { effort: ReasoningEffort | null };
 }
 
 const TUI_WIDTH_RATIO = 0.95;
@@ -556,6 +597,8 @@ function getEntryColor(kind: TranscriptKind): string {
       return 'yellow';
     case 'tool':
       return 'blue';
+    case 'update':
+      return 'green';
     case 'user':
       return 'cyan';
   }
@@ -897,10 +940,13 @@ function splitDiffLines(text: string): string[] {
     : lines;
 }
 
-function buildStrReplaceDiff(oldString: string, newString: string): string {
+function buildStrReplaceDiff(oldString: string, newString: string, startLine?: number): string {
   const oldLines = splitDiffLines(String(oldString ?? ''));
   const newLines = splitDiffLines(String(newString ?? ''));
-  const lines = [`@@ -1,${oldLines.length} +1,${newLines.length} @@`];
+  const lines =
+    startLine && startLine > 0
+      ? [`@@ -${startLine},${oldLines.length} +${startLine},${newLines.length} @@`]
+      : [];
   if (oldLines.length > 0) lines.push(oldLines.map((line) => `-${line}`).join('\n'));
   if (newLines.length > 0) lines.push(newLines.map((line) => `+${line}`).join('\n'));
   return lines.join('\n');
@@ -1012,6 +1058,27 @@ function formatToolArgs(call: ToolCall, result: any): string {
     return truncate(String(call.args?.query ?? ''), 120);
   }
   return '';
+}
+
+export function mergeFileEdit(
+  previous: TranscriptEntryDraft | undefined,
+  next: TranscriptEntryDraft,
+): TranscriptEntryDraft | null {
+  if (previous?.kind !== 'diff' || next.kind !== 'diff') return null;
+  if (!previous.filePath || previous.filePath !== next.filePath) return null;
+  if (!previous.title.startsWith('Edited ') || !next.title.startsWith('Edited ')) return null;
+  if (!previous.diffPreview || !next.diffPreview) return null;
+  const added = previous.diffPreview.added + next.diffPreview.added;
+  const removed = previous.diffPreview.removed + next.diffPreview.removed;
+  const nextLines =
+    next.diffPreview.lines[0]?.kind === 'hunk'
+      ? next.diffPreview.lines
+      : [{ kind: 'hunk' as const, lineNumber: null, content: '@@ -0,0 +0,0 @@' }, ...next.diffPreview.lines];
+  return {
+    ...previous,
+    title: `Edited ${previous.filePath} (+${added} -${removed})`,
+    diffPreview: { added, removed, lines: [...previous.diffPreview.lines, ...nextLines] },
+  };
 }
 
 function buildFileChangeEntry(event: ToolTranscriptEvent): TranscriptEntryDraft {
@@ -1161,7 +1228,11 @@ function buildFileChangeEntry(event: ToolTranscriptEvent): TranscriptEntryDraft 
       : typeof call.args?.newString === 'string'
         ? call.args.newString
         : '';
-    diffText = buildStrReplaceDiff(oldString, newString);
+    diffText = buildStrReplaceDiff(
+      oldString,
+      newString,
+      typeof result?.startLine === 'number' ? result.startLine : undefined,
+    );
   }
 
   const preview = diffText ? parseDiffPreview(diffText) : undefined;
@@ -1332,11 +1403,25 @@ export function buildTranscriptFromSessionHistory(
   const pendingUserInputRequests = new Map<string, UserInputQuestion[]>();
   let turnMemory: string[] = [];
   let turnResponse: TranscriptEntryDraft | null = null;
+  let openUpdate: TranscriptEntryDraft | null = null;
+  let openSteps: TurnSteps = EMPTY_TURN_STEPS;
   const settleTurnMemory = () => {
     const note = memoryUpdatedNote(turnMemory);
     if (note && turnResponse) turnResponse.note = note;
     turnMemory = [];
     turnResponse = null;
+    openUpdate = null;
+    openSteps = EMPTY_TURN_STEPS;
+  };
+  const countHistoryStep = (call: ToolCall, result: unknown) => {
+    const next = countStep(openSteps, call, result);
+    if (next === openSteps) return;
+    openSteps = next;
+    if (!openUpdate) {
+      openUpdate = { body: '', kind: 'update', title: '' };
+      entries.push(openUpdate);
+    }
+    Object.assign(openUpdate, turnStepFields(openSteps));
   };
   for (const entry of history) {
     if (!entry?.parts?.length) continue;
@@ -1394,11 +1479,17 @@ export function buildTranscriptFromSessionHistory(
         if (saved.ok === true) turnMemory.push(String(saved.topic ?? call.args?.topic ?? '').trim());
         continue;
       }
+      if (call) countHistoryStep(call, functionResponse.response);
       if (!call || !isFileChangeTool(call.name)) continue;
       const result = (functionResponse.response ?? {}) as { ok?: boolean; skipped?: boolean };
 
       if (result.ok !== true && result.skipped !== true) continue;
-      entries.push(buildFileChangeEntry({ call, result }));
+      const change = buildFileChangeEntry({ call, result });
+      const merged = mergeFileEdit(entries.at(-1), change);
+      if (merged) entries[entries.length - 1] = merged;
+      else entries.push(change);
+      openUpdate = null;
+      openSteps = EMPTY_TURN_STEPS;
     }
     if (entry.role === 'user' && entry.kind === 'turnStart') {
       settleTurnMemory();
@@ -1426,6 +1517,21 @@ export function buildTranscriptFromSessionHistory(
         continue;
       }
       if ((turnResponse as TranscriptEntryDraft | null)?.body === text) continue;
+      const calls = entry.parts.filter((part: any) => part?.functionCall?.name);
+      if (
+        calls.length > 0 &&
+        !calls.every((part: any) => part.functionCall.name === 'remember')
+      ) {
+        openUpdate = { body: text, kind: 'update', title: '' };
+        openSteps = EMPTY_TURN_STEPS;
+        entries.push(openUpdate);
+        continue;
+      }
+      const echoed = openUpdate as TranscriptEntryDraft | null;
+      if (echoed && echoed.body === text) {
+        if (echoed.steps || echoed.commands?.length) echoed.body = '';
+        else entries.splice(entries.indexOf(echoed), 1);
+      }
       turnResponse = { body: text, kind: 'assistant', title: 'Response' };
       entries.push(turnResponse);
     }
@@ -1528,7 +1634,7 @@ export function createShellStore(initialState: ShellState): ShellStore {
       notify();
       return id;
     },
-    appendEntries: (entries) => {
+    appendEntries: (entries, scrollOffset = 0, changes = {}) => {
       if (entries.length === 0) return [];
       const appended = entries.map((entry) => ({
         ...entry,
@@ -1536,11 +1642,20 @@ export function createShellStore(initialState: ShellState): ShellStore {
       }));
       state = {
         ...state,
+        ...changes,
         transcript: [...state.transcript, ...appended],
-        transcriptScrollOffset: 0,
+        transcriptScrollOffset: scrollOffset,
       };
       notify();
       return appended.map((entry) => entry.id);
+    },
+    removeEntry: (id) => {
+      if (!state.transcript.some((entry) => entry.id === id)) return;
+      state = {
+        ...state,
+        transcript: state.transcript.filter((entry) => entry.id !== id),
+      };
+      notify();
     },
     appendWorkingTool: (entry) => {
       const lastEntry = state.workingTools.at(-1);
@@ -1571,7 +1686,7 @@ export function createShellStore(initialState: ShellState): ShellStore {
       };
       notify();
     },
-    updateEntry: (id, changes) => {
+    updateEntry: (id, changes, scrollOffset) => {
       const index = state.transcript.findIndex((entry) => entry.id === id);
       if (index === -1) return;
       const current = state.transcript[index]!;
@@ -1579,13 +1694,21 @@ export function createShellStore(initialState: ShellState): ShellStore {
       if (
         current.body === next.body &&
         current.kind === next.kind &&
-        current.title === next.title
+        current.title === next.title &&
+        current.steps === next.steps &&
+        current.diffPreview === next.diffPreview &&
+        current.commands === next.commands &&
+        current.moreCommands === next.moreCommands
       ) {
         return;
       }
       const nextTranscript = [...state.transcript];
       nextTranscript[index] = next;
-      state = { ...state, transcript: nextTranscript };
+      state = {
+        ...state,
+        transcript: nextTranscript,
+        transcriptScrollOffset: scrollOffset ?? state.transcriptScrollOffset,
+      };
       notify();
     },
   };
@@ -1604,7 +1727,7 @@ function createInitialShellState(
   session: SessionState,
   serverModels: ServerModelsResponse,
   debugUi: ClientInteractiveOptions['debugUi'],
-  serverUrl: string,
+  reasoningEffort: ReasoningEffort,
 ): ShellState {
   return {
     activeTurnInput: '',
@@ -1625,18 +1748,23 @@ function createInitialShellState(
     commandLog: [],
     contextStatus: 'Idle',
     currentModelId: session.modelId,
-    reasoningEffort: projectModelEffort(readProjectModelEfforts(session.rootDir, serverUrl, session.env), session.modelId),
+    reasoningEffort,
     cursor: 0,
     exiting: false,
     input: '',
     maxToolSteps: session.maxToolSteps,
     notificationsEnabled: readPreferences(session.env).notifications,
+    voice: null,
+    voiceEnabled: readPreferences(session.env).voice.enabled && !isRemoteSession(session.env),
+    voiceHint: false,
+    voiceMode: readPreferences(session.env).voice.mode,
     terminalFocused: INITIAL_TERMINAL_FOCUS,
     jobsPickerExpandedId: null,
     jobsPickerIndex: 0,
     jobsPickerOpen: false,
     modelPickerIndex: getDefaultModelPickerIndex(session.modelId, serverModels.models),
     modelPickerOpen: false,
+    shortcuts: {},
     shortcutsOpen: false,
     skillsPickerIndex: 0,
     skillsPickerItems: [],
@@ -2050,7 +2178,7 @@ export function buildModelPickerOptions(
     ...listed.filter((model) => !model.auto),
   ].map((model) => ({
     id: model.id,
-    label: model.auto ? autoOptionLabel(model.label) : model.label,
+    label: model.auto ? models.autoOptionLabel(model.label) : model.label,
     publicId: model.id,
     costRating: model.costRating,
     current: model.id === currentModelId,
@@ -2079,25 +2207,10 @@ export async function modelsForSwitch(
 
 export const PAUSED_MODELS_NOTE = 'Named models return when your plan renews.';
 
-function autoOptionLabel(label: string): string {
-  return /^Auto \((.+)\)$/.exec(label)?.[1] ?? label;
-}
-
 const MODEL_LOCK_NOTES: Record<ModelLock, string> = {
   plan: 'Needs a Plus or Pro plan',
   'auto-only': 'Auto options only until your plan renews',
 };
-
-export function modelLockMessage(model: Pick<ServerModelInfo, 'label' | 'locked'>): string {
-  if (model.locked === 'auto-only') {
-    return `Only Auto options run until your plan renews. Pick one of them instead of ${pickerLabel(model.label)}.`;
-  }
-  return `${pickerLabel(model.label)} needs a Plus or Pro plan.`;
-}
-
-function pickerLabel(label: string): string {
-  return label.replace(/\s*\([^)]*\)\s*$/, '');
-}
 
 function getDefaultModelPickerIndex(
   currentModelId: number,
@@ -2154,6 +2267,7 @@ export async function runClientInteractive({
   session,
   usageText,
   initialPrompt,
+  temporaryModelPreferences,
 }: ClientInteractiveOptions): Promise<ClientInteractiveOutcome> {
   if (process.stdin.isTTY !== true) {
     throw new Error('stdin is not a terminal');
@@ -2169,12 +2283,21 @@ export async function runClientInteractive({
     setScratchSession(session.sessionId);
     setImageStoreSession(session.sessionId);
     setTodoSession(session.sessionId);
+    let currentServerModels = serverModels;
+    const temporaryEfforts: ProjectModelEfforts = {};
+    const readModelEfforts = (): ProjectModelEfforts => {
+      const startingEffort = temporaryModelPreferences?.effort;
+      const savedEfforts = startingEffort
+        ? Object.fromEntries(currentServerModels.models.map(({ id }) => [id, startingEffort]))
+        : readProjectModelEfforts(session.rootDir, authConfig.serverUrl, session.env);
+      return { ...savedEfforts, ...temporaryEfforts };
+    };
+    const currentEffort = () => projectModelEffort(readModelEfforts(), session.modelId);
     const store = createShellStore({
-      ...createInitialShellState(session, serverModels, debugUi, authConfig.serverUrl),
+      ...createInitialShellState(session, serverModels, debugUi, currentEffort()),
       plan,
     });
     store.replaceTranscript(createSessionTranscript(session));
-    let currentServerModels = serverModels;
     let sessionAutoYes = session.autoYes;
     let resolveDone: (() => void) | null = null;
     let resolvePermissionDecision:
@@ -2208,6 +2331,9 @@ export async function runClientInteractive({
     let latestUsageSummary: ChatUsageSummary | null = null;
     const usageNotice = createUsageNoticeTracker();
     let pendingTurnEntries: TranscriptEntryDraft[] = [];
+    let turnSteps: TurnSteps = EMPTY_TURN_STEPS;
+    let openStepsId: number | null = null;
+    let turnInTranscript = false;
     let activeTurnAbort: AbortController | null = null;
 
 
@@ -2381,22 +2507,45 @@ export async function runClientInteractive({
       );
     };
 
+    let lastLiveRows = 0;
     const renderCurrentFrame = () => {
       if (!tuiReady) return;
       const state = store.getState();
+      const liveRows = transcriptLiveRowCount(
+        state,
+        terminalCols,
+        spinnerFrame,
+        busyElapsedSeconds(state, Date.now()),
+        Date.now(),
+      );
+      const liveGrowth = liveRows - lastLiveRows;
+      lastLiveRows = liveRows;
+      if (liveGrowth !== 0 && state.transcriptScrollOffset > 0) {
+        store.update((current) => ({
+          ...current,
+          transcriptScrollOffset: Math.max(0, current.transcriptScrollOffset + liveGrowth),
+        }));
+        return;
+      }
       syncTerminalTitle();
       syncAttention();
       const elapsedSeconds = busyElapsedSeconds(state, Date.now());
-      bridge.render(
-        buildTuiFrame(
-          state,
-          terminalCols,
-          terminalRows,
-          spinnerFrame,
-          elapsedSeconds,
-          Date.now(),
-        ),
+      const frame = buildTuiFrame(
+        state,
+        terminalCols,
+        terminalRows,
+        spinnerFrame,
+        elapsedSeconds,
+        Date.now(),
       );
+      if (frame.transcriptScrollOffset < state.transcriptScrollOffset) {
+        store.update((current) => ({
+          ...current,
+          transcriptScrollOffset: frame.transcriptScrollOffset,
+        }));
+        return;
+      }
+      bridge.render(frame);
     };
 
     const remountTui = async (): Promise<void> => {
@@ -2426,7 +2575,13 @@ export async function runClientInteractive({
 
     const queueTurnEntry = (entry: TranscriptEntryDraft): void => {
       if (sameTranscriptDraft(pendingTurnEntries.at(-1), entry)) return;
+      const merged = mergeFileEdit(pendingTurnEntries.at(-1), entry);
+      if (merged) {
+        pendingTurnEntries = [...pendingTurnEntries.slice(0, -1), merged];
+        return;
+      }
       pendingTurnEntries = [...pendingTurnEntries, entry];
+      if (!turnInTranscript) turnSteps = EMPTY_TURN_STEPS;
     };
 
     const appendTurnAwareEntry = (entry: TranscriptEntryDraft): void => {
@@ -2483,6 +2638,119 @@ export async function runClientInteractive({
       return entries;
     };
 
+    const resetTurnProgress = (): void => {
+      turnSteps = EMPTY_TURN_STEPS;
+      openStepsId = null;
+      turnInTranscript = false;
+    };
+
+    const transcriptEntryHeight = (entry: TranscriptEntryDraft): number =>
+      renderTranscriptEntryLines(
+        entry,
+        Math.max(1, frameContentWidth(terminalCols) - 2),
+      ).length;
+
+    const heldScrollOffset = (addedLines: () => number): number => {
+      const offset = store.getState().transcriptScrollOffset;
+      return offset > 0 ? Math.max(0, offset + addedLines()) : 0;
+    };
+
+    const commitTurnEntries = (
+      extra: TranscriptEntryDraft[],
+      collectsSteps: boolean,
+    ): void => {
+      const last = store.getState().transcript.at(-1);
+      const merged =
+        pendingTurnEntries.length === 0 && extra.length === 1 && last
+          ? mergeFileEdit(last, extra[0]!)
+          : null;
+      if (last && merged) {
+        turnSteps = EMPTY_TURN_STEPS;
+        openStepsId = collectsSteps ? last.id : null;
+        store.updateEntry(
+          last.id,
+          { title: merged.title, diffPreview: merged.diffPreview },
+          heldScrollOffset(() => transcriptEntryHeight(merged) - transcriptEntryHeight(last)),
+        );
+        return;
+      }
+      const entries = [...takePendingTurnEntries(), ...extra];
+      turnSteps = EMPTY_TURN_STEPS;
+      turnInTranscript = true;
+      const ids = store.appendEntries(
+        entries,
+        heldScrollOffset(() =>
+          entries.reduce((sum, entry) => sum + transcriptEntryHeight(entry) + 1, 0),
+        ),
+        {
+          activeTurnInput: '',
+          activeTurnInputPreformatted: false,
+          commandLog: [],
+          usageNotice: null,
+          workingTools: [],
+        },
+      );
+      openStepsId = collectsSteps ? (ids.at(-1) ?? null) : null;
+    };
+
+    const countTurnStep = (event: ToolTranscriptEvent): void => {
+      if (!store.getState().busy) return;
+      if (event.reportedByServer && Object.hasOwn(TOOL_MAP, event.call.name)) return;
+      const next = countStep(turnSteps, event.call, event.result);
+      if (next === turnSteps) return;
+      turnSteps = next;
+      const fields = turnStepFields(turnSteps);
+      if (!turnInTranscript) {
+        const last = pendingTurnEntries.at(-1);
+        const entry: TranscriptEntryDraft = { body: '', kind: 'update', title: '', ...fields };
+        pendingTurnEntries =
+          last && last.kind === 'update' && !last.body
+            ? [...pendingTurnEntries.slice(0, -1), entry]
+            : [...pendingTurnEntries, entry];
+        return;
+      }
+      const id = openStepsId;
+      const open =
+        id === null
+          ? undefined
+          : store.getState().transcript.find((entry) => entry.id === id);
+      if (id === null || !open) {
+        const entry: TranscriptEntryDraft = { body: '', kind: 'update', title: '', ...fields };
+        openStepsId =
+          store
+            .appendEntries(
+              [entry],
+              heldScrollOffset(() => transcriptEntryHeight(entry) + 1),
+            )
+            .at(-1) ?? null;
+        return;
+      }
+      store.updateEntry(
+        id,
+        fields,
+        heldScrollOffset(
+          () =>
+            transcriptEntryHeight({ ...open, ...fields }) - transcriptEntryHeight(open),
+        ),
+      );
+    };
+
+    const takeSettledTurnEntries = (responseText = ''): TranscriptEntryDraft[] => {
+      const entries = takePendingTurnEntries();
+      const id = openStepsId;
+      const open =
+        id === null
+          ? undefined
+          : store.getState().transcript.find((entry) => entry.id === id);
+      const response = responseText.trim();
+      if (id !== null && open?.body && response && open.body.trim() === response) {
+        if (open.steps || open.commands?.length) store.updateEntry(id, { body: '' });
+        else store.removeEntry(id);
+      }
+      resetTurnProgress();
+      return entries;
+    };
+
     const appendError = (message: string) => {
       appendStaticEntry({
         body: message,
@@ -2499,13 +2767,19 @@ export async function runClientInteractive({
     };
 
     const handleLinkCopy = (url: string): void => {
-      void writeClipboardText(url).then(
-        () => showTransientStatus('Copied link'),
+      const web = isWebLink(url);
+      const text = web ? url : localLinkPath(url, store.getState().projectRoot);
+      void writeClipboardText(text).then(
+        () => showTransientStatus(web ? 'Copied link' : 'Copied path'),
         (error: any) => appendError(`Link copy failed: ${error.message}`),
       );
     };
 
     const handleLinkOpen = async (url: string): Promise<void> => {
+      if (!isWebLink(url)) {
+        handleLinkCopy(url);
+        return;
+      }
       try {
         const opened = await openUrl(url);
         showTransientStatus(opened ? 'Opened link' : 'Could not open link');
@@ -2600,7 +2874,7 @@ export async function runClientInteractive({
       );
       activeTurnImageAttachments = [];
       const cancelledEntries = [
-        ...takePendingTurnEntries(),
+        ...takeSettledTurnEntries(),
         {
           body: 'Turn cancelled.',
           kind: 'error' as const,
@@ -2646,7 +2920,7 @@ export async function runClientInteractive({
         autoYes: sessionAutoYes,
         commandCursor: 0,
         currentModelId: session.modelId,
-        reasoningEffort: projectModelEffort(readProjectModelEfforts(session.rootDir, authConfig.serverUrl, session.env), session.modelId),
+        reasoningEffort: currentEffort(),
         sessionId: session.sessionId,
         modelPickerIndex: current.modelPickerOpen
           ? getDefaultModelPickerIndex(session.modelId, current.serverModels)
@@ -2943,17 +3217,9 @@ export async function runClientInteractive({
           signal?.removeEventListener('abort', onAbort);
           resolve(decision);
         };
-        store.update((current) => ({
-          ...pauseBusyClock(current, Date.now()),
-          ...closedJobsPickerFields(current),
-          approvalCursor: getDefaultApprovalCursor(request.options.length),
-          approvalNote: '',
-          approvalOpenedAt: Date.now(),
-
-
-
-          approvalScrollOffset: 0,
-          approvalPrompt: {
+        let shownPrompt: ShellState['approvalPrompt'] = null;
+        store.update((current) => {
+          shownPrompt = {
             title: request.title,
             body: request.body,
             diffPreview:
@@ -2963,9 +3229,31 @@ export async function runClientInteractive({
             filePath: request.filePath,
             options: request.options,
             returnStatus: statusBehindJobsPicker(current),
-          },
-          status: request.title,
-        }));
+          };
+          return {
+            ...pauseBusyClock(current, Date.now()),
+            ...closedJobsPickerFields(current),
+            approvalCursor: getDefaultApprovalCursor(request.options.length),
+            approvalNote: '',
+            approvalOpenedAt: Date.now(),
+
+
+
+            approvalScrollOffset: 0,
+            approvalPrompt: shownPrompt,
+            status: request.title,
+          };
+        });
+        void request.reason?.then((reason) => {
+          if (!reason) return;
+          store.update((current) =>
+            current.approvalPrompt &&
+            current.approvalPrompt === shownPrompt &&
+            !(current.approvalScrollOffset > 0)
+              ? { ...current, approvalPrompt: (shownPrompt = { ...current.approvalPrompt, reason }) }
+              : current,
+          );
+        }, () => undefined);
       });
 
 
@@ -3013,7 +3301,7 @@ export async function runClientInteractive({
           fresh.models,
         ),
         modelPickerOpen: true,
-        modelPickerEfforts: readProjectModelEfforts(session.rootDir, authConfig.serverUrl, session.env),
+        modelPickerEfforts: readModelEfforts(),
         status: 'Select a model',
       }));
     };
@@ -3022,22 +3310,26 @@ export async function runClientInteractive({
       const fresh = await modelsForSwitch(Number(modelId), currentServerModels, refreshServerModels);
       const selected = models.validateServerModel(modelId, fresh);
       const lockedModel = fresh.models.find((model) => model.id === selected && model.locked);
-      if (lockedModel) throw new Error(modelLockMessage(lockedModel));
-      if (effort !== undefined) {
-        saveProjectModelEffort(session.rootDir, selected, effort, authConfig.serverUrl, session.env);
+      if (lockedModel) throw new Error(models.modelLockMessage(lockedModel));
+      if (temporaryModelPreferences) {
+        if (effort !== undefined) temporaryEfforts[selected] = effort;
+      } else {
+        if (effort !== undefined) {
+          saveProjectModelEffort(session.rootDir, selected, effort, authConfig.serverUrl, session.env);
+        }
+        models.updateSelectedModelCache({
+          config: authConfig,
+          selectedModelId: selected,
+          serverModels: fresh,
+        });
       }
       session.modelId = selected;
-      models.updateSelectedModelCache({
-        config: authConfig,
-        selectedModelId: selected,
-        serverModels: fresh,
-      });
       if (!(await saveActiveSession())) return;
       syncShellStateFromSession();
       appendStaticEntry({
         body: fresh.models.some((model) => model.id === selected && model.auto)
           ? formatModelLabel(selected, fresh.models)
-          : `${formatModelLabel(selected, fresh.models)} · ${REASONING_EFFORT_LABELS[store.getState().reasoningEffort]} effort${effort === undefined ? '' : '\nSaved for this model in this project.'}`,
+          : `${formatModelLabel(selected, fresh.models)} · ${REASONING_EFFORT_LABELS[store.getState().reasoningEffort]} effort${effort === undefined || temporaryModelPreferences ? '' : '\nSaved for this model in this project.'}`,
         kind: 'system',
         title: 'Model',
       });
@@ -3056,6 +3348,119 @@ export async function runClientInteractive({
 
       }
       showTransientStatus(enabled ? 'Notifications on' : 'Notifications off');
+    };
+
+    const voiceHints = (): string[] =>
+      [basename(session.rootDir), readGitBranch(session.rootDir) ?? '']
+        .map((hint) => hint.trim())
+        .filter((hint, index, all) => hint && all.indexOf(hint) === index);
+
+    const transcribeDictation = async (audio: Uint8Array, signal: AbortSignal): Promise<string> => {
+      try {
+        return await transcribeRecording({ config: authConfig, audio, hints: voiceHints(), signal });
+      } catch (error) {
+        if (signal.aborted) throw error;
+        const notice = buildRefusalNotice(error);
+        if (notice) throw new Error(notice.body);
+        if (isAuthenticationError(error)) throw new Error(authenticationErrorMessage(error));
+        if (error instanceof ServerApiError && error.status < 500 && error.message) throw new Error(error.message);
+        throw new Error("Couldn't transcribe that, try again.");
+      }
+    };
+
+    const voiceDictation = createVoiceDictation<ShellState>({
+      getState: () => store.getState(),
+      update: (change) => store.update(change),
+      canDictate: (state) =>
+        !state.approvalPrompt &&
+        !state.sudoPrompt &&
+        !state.userInputPrompt &&
+        !state.modelPickerOpen &&
+        !state.resumePickerOpen &&
+        !state.skillsPickerOpen &&
+        !state.jobsPickerOpen &&
+        !state.shortcutsOpen &&
+        !state.exiting &&
+        state.exitConfirmUntil == null &&
+        !(state.busy && state.queuedMessage),
+      start: (file, maxSeconds) => bridge.voiceStart(file, maxSeconds),
+      stop: () => bridge.voiceStop(),
+      cancel: () => bridge.voiceCancel(),
+      probe: () => bridge.voiceProbe(),
+      scratchDir: () => ensureSessionScratchDir(),
+      transcribe: transcribeDictation,
+      openStream: (onText) => openVoiceStream({ config: authConfig, onText }),
+      report: (body) => appendStaticEntry({ kind: 'error', title: 'Voice', body }),
+      notice: (body) => appendStaticEntry({ kind: 'system', title: 'Voice', body }),
+      status: (text) => showTransientStatus(text),
+    });
+
+    const countVoiceHint = () => {
+      const prefs = readPreferences(session.env);
+      if (!prefs.voice.enabled || prefs.voice.hints >= 3 || isRemoteSession(session.env)) return;
+      store.update((current) => ({ ...current, voiceHint: true }));
+      try {
+        writePreferences({ ...prefs, voice: { ...prefs.voice, hints: prefs.voice.hints + 1 } }, session.env);
+      } catch {
+
+      }
+    };
+    countVoiceHint();
+
+    const voiceOnMessage = (mode: VoiceMode): string => {
+      const key = voiceKeyLabel(store.getState().shortcuts);
+      const how =
+        mode === 'hold'
+          ? `Hold ${key} to talk and let go to stop.`
+          : key === 'Space'
+            ? 'Tap Space in an empty message box to start, and tap it again to stop.'
+            : `Tap ${key} to start, and tap it again to stop.`;
+      return `Dictation on (${mode}). ${how} Your words go into the message box, and nothing is sent until you press Enter. Esc cancels a recording.`;
+    };
+
+    const handleVoiceCommand = async (arg: string): Promise<void> => {
+      const state = store.getState();
+      const choice = arg.toLowerCase();
+      let next: { enabled: boolean; mode: VoiceMode };
+      if (!choice) next = { enabled: !state.voiceEnabled, mode: state.voiceMode };
+      else if (choice === 'on') next = { enabled: true, mode: state.voiceMode };
+      else if (choice === 'off') next = { enabled: false, mode: state.voiceMode };
+      else if (choice === 'hold' || choice === 'tap') next = { enabled: true, mode: choice };
+      else {
+        appendStaticEntry({ kind: 'error', title: 'Voice', body: 'Use /voice, /voice hold, /voice tap or /voice off.' });
+        return;
+      }
+      if (next.enabled && !state.voiceEnabled) {
+        if (isRemoteSession(session.env)) {
+          appendStaticEntry({
+            kind: 'error',
+            title: 'Voice',
+            body: "Voice dictation needs a microphone on this computer, so it doesn't work over SSH.",
+          });
+          return;
+        }
+        const probe = await voiceDictation.probe();
+        if (!probe.ok) {
+          appendStaticEntry({ kind: 'error', title: 'Voice', body: voiceErrorMessage(probe.code, probe.detail) });
+          return;
+        }
+      } else if (!next.enabled) {
+        voiceDictation.cancel();
+      }
+      const wasEnabled = state.voiceEnabled;
+      store.update((current) => ({ ...current, voiceEnabled: next.enabled, voiceMode: next.mode }));
+      try {
+        const prefs = readPreferences(session.env);
+        writePreferences({ ...prefs, voice: { ...prefs.voice, ...next } }, session.env);
+      } catch {
+
+      }
+      if (next.enabled && !wasEnabled && !store.getState().voiceHint) countVoiceHint();
+      appendStaticEntry({
+        kind: 'system',
+        title: 'Voice',
+        body: next.enabled ? voiceOnMessage(next.mode) : 'Dictation off.',
+      });
     };
 
     const openJobsPicker = () => {
@@ -3201,7 +3606,7 @@ export async function runClientInteractive({
         ? current.serverModels.find((model) => model.id === selected.id)
         : undefined;
       if (lockedModel) {
-        showTransientStatus(modelLockMessage(lockedModel));
+        showTransientStatus(models.modelLockMessage(lockedModel));
         return;
       }
       store.update((next) => ({
@@ -3718,10 +4123,20 @@ export async function runClientInteractive({
             toggleNotifications();
             return;
           }
+          if (input === '/voice' || input.startsWith('/voice ')) {
+            store.update((current) => ({
+              ...current,
+              cursor: 0,
+              input: '',
+              pastedChunks: [],
+            }));
+            await handleVoiceCommand(input.slice('/voice'.length).trim());
+            return;
+          }
           appendTurnAwareEntry({
             body:
               "Slash commands can't be queued while a turn is running. " +
-              'Ctrl+B opens background jobs, Ctrl+G toggles notifications.',
+              'Use /jobs for background jobs or /notify to toggle notifications.',
             kind: 'system',
             title: 'Queued',
           });
@@ -3846,9 +4261,20 @@ export async function runClientInteractive({
         return;
       }
 
+      if (input === '/keybindings') {
+        const file = keybindingsPath(session.env);
+        try {
+          prepareKeybindings(file);
+          appendStaticEntry({ kind: 'system', title: 'Keyboard shortcuts', body: `Edit ${file} in any editor. Saved changes apply right away.` });
+        } catch (error) {
+          appendStaticEntry({ kind: 'error', title: 'Keyboard shortcuts', body: (error as Error).message });
+        }
+        return;
+      }
+
       if (input === '/help') {
         appendStaticEntry({
-          body: formatInteractiveHelpText(),
+          body: formatInteractiveHelpText(store.getState().shortcuts),
           kind: 'system',
           title: 'Help',
         });
@@ -3872,6 +4298,11 @@ export async function runClientInteractive({
 
       if (input === '/notify') {
         toggleNotifications();
+        return;
+      }
+
+      if (input === '/voice' || input.startsWith('/voice ')) {
+        await handleVoiceCommand(input.slice('/voice'.length).trim());
         return;
       }
 
@@ -4102,6 +4533,7 @@ export async function runClientInteractive({
         title: 'You',
       };
       pendingTurnEntries = [];
+      resetTurnProgress();
       if (!jobFollowUp) queueTurnEntry(userEntry);
 
 
@@ -4141,6 +4573,7 @@ export async function runClientInteractive({
           input,
           jobFollowUp,
           imageAttachments,
+          reasoningEffort: temporaryModelPreferences ? currentEffort() : undefined,
           signal: turnAbort.signal,
           onTurnStart: (serverTurnId) => {
 
@@ -4166,7 +4599,7 @@ export async function runClientInteractive({
         });
         if (turnGeneration !== activeTurnGeneration) return;
         latestUsageSummary = result.usageSummary ?? null;
-        const turnEntries = takePendingTurnEntries();
+        const turnEntries = takeSettledTurnEntries(result.text ?? '');
         if (!(await saveActiveSession())) return;
         syncShellStateFromSession();
         activeTurnImageAttachments = [];
@@ -4279,7 +4712,7 @@ export async function runClientInteractive({
           ),
           workingTools: [],
         }));
-        const turnEntries = takePendingTurnEntries();
+        const turnEntries = takeSettledTurnEntries();
         if (cancelled) {
           appendStaticEntries([
             ...turnEntries,
@@ -4407,8 +4840,13 @@ export async function runClientInteractive({
         ),
       }));
     };
+    session.onProgressUpdate = (text) => {
+      if (!store.getState().busy) return;
+      commitTurnEntries([{ body: text, kind: 'update', title: '' }], true);
+    };
     session.onToolEvent = (event) => {
       syncShellStateFromSession();
+      countTurnStep(event);
       if (event.call.name === 'update_todos') {
         syncTodosState();
         if ((event.result as { ok?: boolean } | null)?.ok === true) {
@@ -4426,9 +4864,14 @@ export async function runClientInteractive({
       }
       if (isFileChangeTool(event.call.name)) {
         const entry = buildFileChangeEntry(event);
-        store.appendWorkingTool(entry);
         const result = event.result as { ok?: boolean; skipped?: boolean } | null;
-        if (result?.ok === true || result?.skipped === true) appendTurnAwareEntry(entry);
+        const applied = result?.ok === true || result?.skipped === true;
+        if (applied && turnInTranscript && store.getState().busy) {
+          commitTurnEntries([entry], false);
+          return;
+        }
+        store.appendWorkingTool(entry);
+        if (applied) appendTurnAwareEntry(entry);
         return;
       }
       store.appendWorkingTool(buildWorkingToolEntry(event, session.mcp?.label(event.call.name)));
@@ -4616,6 +5059,7 @@ export async function runClientInteractive({
       onSelectModel: handleInlineModelSelection,
       onOpenJobsPicker: openJobsPicker,
       onToggleNotifications: toggleNotifications,
+      onVoiceKey: (key: TuiKeyEvent) => voiceDictation.handleKey(key),
       onJobsPickerOutput: handleJobsPickerOutput,
       onJobsPickerKill: handleJobsPickerKill,
       onSudoPasswordInput: handleSudoPasswordInput,
@@ -4680,6 +5124,10 @@ export async function runClientInteractive({
           void remountTui();
           return;
         }
+        if (message.kind.startsWith('voice')) {
+          voiceDictation.handleEvent(message as VoiceTuiEvent);
+          return;
+        }
         handleShellKeyEvent(store, shellInputHandlers, message);
         renderCurrentFrame();
       }
@@ -4689,9 +5137,15 @@ export async function runClientInteractive({
       store.update((current) => appendCommandLog(current, text));
     });
 
+    const stopWatchingKeys = watchKeybindings(keybindingsPath(session.env),
+      (shortcuts) => store.update((current) => ({ ...current, shortcuts })),
+      (body) => appendStaticEntry({ kind: 'error', title: 'Keyboard shortcuts', body }),
+    );
     try {
       await done;
     } finally {
+      voiceDictation.dispose();
+      stopWatchingKeys();
       clearInterval(spinnerTimer);
       clearInterval(clockTimer);
       unsubscribe();

@@ -37,7 +37,7 @@ import { singleLinePreview } from './utils.js';
 import { gitAvailable } from './git-available.js';
 
 const SESSION_STORE_VERSION = 1;
-export const MAX_RECENT_SESSIONS = 10;
+export const MAX_RECENT_SESSIONS = 50;
 
 export type { ClientSessionSnapshot, SessionMetadata };
 export { getSessionProjectKey };
@@ -323,7 +323,8 @@ export function pruneSavedSessions(
   rootDir: string,
   env: NodeJS.ProcessEnv = process.env,
 ): void {
-  const snapshots = loadAllSnapshots(rootDir, env);
+  const snapshots =
+    listSessionFiles(rootDir, env).length > MAX_RECENT_SESSIONS ? loadAllSnapshots(rootDir, env) : [];
   const keep = new Set(snapshots.slice(0, MAX_RECENT_SESSIONS).map((snapshot) => snapshot.id));
   for (const snapshot of snapshots.slice(MAX_RECENT_SESSIONS)) {
     if (!keep.has(snapshot.id)) {
@@ -533,6 +534,11 @@ export function loadSessionSnapshot(
 ): ClientSessionSnapshot | null {
   const target = String(identifier ?? '').trim();
   if (!target) return null;
+  try {
+    const snapshot = loadSnapshotFile(getSessionPath(rootDir, target, env), rootDir);
+    if (snapshot.id === target) return snapshot;
+  } catch {
+  }
   const snapshots = loadAllSnapshots(rootDir, env);
   return (
     snapshots.find((snapshot) => snapshot.id === target) ??

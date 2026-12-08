@@ -254,6 +254,10 @@ export async function strReplace(
     );
   }
   
+  const startLine =
+    changed && replacements === 1
+      ? originalContent.slice(0, originalContent.indexOf(oldString)).split('\n').length
+      : undefined;
   return {
     ok: true,
     filePath,
@@ -261,6 +265,7 @@ export async function strReplace(
     operation: 'str_replace',
     ...(scratchPath ? { scratch: true } : {}),
     replacements,
+    ...(startLine ? { startLine } : {}),
     bytesWritten: Buffer.byteLength(nextContent, 'utf-8'),
     diagnostics,
     message: changed ? undefined : 'The provided replacement resulted in no changes to the file content.',

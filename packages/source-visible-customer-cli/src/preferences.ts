@@ -8,13 +8,17 @@ import { getClientStateDir } from './client-state.js';
 
 
 
+export type VoiceMode = 'hold' | 'tap';
+
 export interface Preferences {
 
   notifications: boolean;
+  voice: { enabled: boolean; mode: VoiceMode; hints: number };
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
   notifications: true,
+  voice: { enabled: false, mode: 'hold', hints: 0 },
 };
 
 export function getPreferencesPath(env: NodeJS.ProcessEnv = process.env): string {
@@ -23,7 +27,7 @@ export function getPreferencesPath(env: NodeJS.ProcessEnv = process.env): string
 
 export function readPreferences(env: NodeJS.ProcessEnv = process.env): Preferences {
   const filePath = getPreferencesPath(env);
-  if (!existsSync(filePath)) return { ...DEFAULT_PREFERENCES };
+  if (!existsSync(filePath)) return { ...DEFAULT_PREFERENCES, voice: { ...DEFAULT_PREFERENCES.voice } };
   try {
     const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<Preferences>;
     return {
@@ -32,9 +36,14 @@ export function readPreferences(env: NodeJS.ProcessEnv = process.env): Preferenc
 
       notifications:
         parsed.notifications === false ? false : DEFAULT_PREFERENCES.notifications,
+      voice: {
+        enabled: parsed.voice?.enabled === true,
+        mode: parsed.voice?.mode === 'tap' ? 'tap' : 'hold',
+        hints: Number.isInteger(parsed.voice?.hints) ? Math.max(0, parsed.voice!.hints) : 0,
+      },
     };
   } catch {
-    return { ...DEFAULT_PREFERENCES };
+    return { ...DEFAULT_PREFERENCES, voice: { ...DEFAULT_PREFERENCES.voice } };
   }
 }
 

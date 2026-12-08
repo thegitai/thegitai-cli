@@ -8,6 +8,8 @@ touching yours.
 This package is the CLI. The same agent is also available as a
 [desktop app](https://thegit.ai/desktop), with the same account and plan.
 
+- **Scripted coding** - run one request from a shell script, cron, or CI with
+  `ai -p`. Capture the final answer and check the exit status.
 - **Your repository and shell** - literal, regex and natural-language code
   search, multi-file edits, shell commands, tests, builds and diagnostics, with
   up to six independent lookups running at once.
@@ -15,20 +17,22 @@ This package is the CLI. The same agent is also available as a
   running in the background while it reproduces a bug and reads the logs.
 - **Your signed-in Chrome** - with the TheGitAI Chrome extension it works in the
   browser you already have open, signed in as you, in its own tab group.
-- **Computer Control** - it uses the apps on your computer on Linux and macOS:
-  in front of you, or on a screen of its own while you keep working.
+- **Computer Control** - it uses the apps on your computer on Linux, macOS and Windows:
+  in front of you, or, on Linux and macOS, on a screen of its own that you can pause and take over while you keep working.
   [Setup guide](https://thegit.ai/docs/computer-control/overview).
 - **Skills** - teach it your team's workflows as `SKILL.md` folders. It uses one
   when a request calls for it, or when you type `/<name>`.
 - **MCP servers** - connect local or remote MCP servers with `ai mcp add`.
 - **Memory and project rules** - it remembers your corrections and preferences
-  between sessions, in files on your computer, and follows your `AGENTS.md` or
-  `CLAUDE.md` on every request.
+  between sessions, in files on your computer, and follows your `AGENTS.md` on
+  every request.
 - **Git and pull requests** - it reads history and diffs, commits on a branch,
   and opens and reviews pull requests with the GitHub CLI.
 - **Beyond source code** - reads PDF, Word and Excel files, edits Word
   documents, looks at screenshots, generates images, and searches and fetches
   the web.
+- **Voice dictation** - run `/voice`, then hold Space and talk. Your words appear in the prompt as you speak, and nothing is sent until you press Enter.
+- **Keyboard shortcuts** - open `/keybindings` to edit the keys for mode switching, image paste, background jobs, notifications, and dictation. Saved changes apply in the current session.
 - **Steering and recovery** - send corrections while it works, switch between
   Default, Bypass all permissions and Plan modes, and undo an edit, a turn or a
   file, or restore a checkpoint.
@@ -60,7 +64,7 @@ your machine, `thegitai` starts the same CLI.
 
 ## Updates
 
-`ai` checks for a newer release each time it starts, and offers to install it
+`ai` checks for a newer release each time an interactive session starts, and offers to install it
 for you. TheGitAI works best on the latest version, and an older CLI may not
 work optimally. **Update now** is already selected, so Enter takes it - the CLI
 installs the update and asks you to start `ai` again, so the whole session runs
@@ -100,11 +104,10 @@ help, a link to the plans page. The refused request is put back in the input
 box so you can switch models and send it again, and it is not saved to the
 session.
 
-Coding sessions require an interactive terminal on stdin and stdout. Piped
-one-shot prompts are not supported. Saved history is local to the repo and can
-always be viewed or resumed from that computer. Continuing it through the
-service requires the TheGitAI account used for that session. Local sessions can
-also be listed while signed out or offline.
+Interactive sessions use a terminal on stdin and stdout. Saved history stays
+local to the repo. Continuing a session through the service requires the
+TheGitAI account used for that session. Local sessions can also be listed while
+signed out or offline.
 
 Signing in opens your browser. The same screen also prints a URL you can open on
 any other device and a box for an authorization code, so SSH and headless
@@ -114,6 +117,31 @@ choose "On another computer" on that page, and paste the code it shows.
 CLI login tokens use a rolling 48-hour inactivity timeout. If one expires during
 any server request, the CLI removes the expired credential and signs you in
 again on the next run.
+
+## Run from a script
+
+Sign in once with `ai login` in a terminal. Run the command from the project
+folder and pass the request as a quoted argument.
+
+```bash
+ai -p "Summarize the last three commits" --yes > summary.md
+ai --print "Run the tests and summarize any failures" --yes --model "GPT-6.2 Sol" --effort balanced
+```
+
+The final answer goes to stdout. Progress and errors go to stderr. A successful
+turn exits with status 0. Invalid arguments, sign-in failures, turn errors,
+and interruptions return a nonzero status. Without `--yes`, the run stops at
+the first shell command, file edit, or other action that requires approval.
+Use `--yes` with requests you trust to run unattended. Tasks that need an answer
+from you require an interactive session.
+
+One-shot runs are ephemeral. Redirect stdout and stderr to keep a record.
+The CLI stops any background jobs it started when the run ends.
+
+`--model` accepts a public numeric ID or model name from `/model`. `--effort`
+accepts `default`, `low`, `balanced`, or `deep`. Both flags apply only to the
+current process, including when you start an interactive session with them.
+[Read the scripting guide](https://thegit.ai/docs/cli/scripting).
 
 ## Models and reasoning effort
 
@@ -315,7 +343,7 @@ files can also be edited in any text editor.
 
 ## Project instructions
 
-TheGitAI follows the `AGENTS.md`, `AGENT.md` or `CLAUDE.md` at your project's
+TheGitAI follows the `AGENTS.md` or `AGENT.md` at your project's
 root on every request, so your project's rules apply without repeating them.
 
 ## Notifications
@@ -368,6 +396,16 @@ Answers return to the same turn, and completed question/answer records remain
 readable when the session is resumed. Default, Bypass all permissions, and Plan
 modes all support the form; Bypass all permissions does not choose answers for
 you.
+
+## Progress updates
+
+While it works, the agent posts short updates in the conversation: how it will
+approach the request, then what it found, a change of plan, or a blocker. Under
+each update, the reads and searches it did next fold into one muted line, such
+as `Read 5 files · searched 2 patterns`, and each command it ran is listed as
+`$ npm test`. File edits keep their own diff rows, the latest steps and the
+running command's output still show live above **Working**, and the updates stay
+in the transcript after the answer.
 
 ## Visible to-do list
 

@@ -1,3 +1,15 @@
+import { shortcutLabel, type ShortcutOverrides } from '../../keyboard-shortcuts.js';
+import type { VoiceMode } from '../../preferences.js';
+import {
+  joinDictatedText,
+  VOICE_GRADIENT,
+  voiceClock,
+  voiceHint,
+  voiceLevelGlyph,
+  voiceSpinner,
+  voiceWave,
+  type VoiceActivity,
+} from './voice-dictation.js';
 import { modelPickerWindow, modelPickerScrollLabel } from './model-picker-window.js';
 import { fitModelLabel } from './model-label.js';
 import { projectModelEffort, type ProjectModelEfforts } from '../../project-model-preferences.js';
@@ -75,6 +87,7 @@ export type TranscriptKind =
   | 'error'
   | 'system'
   | 'tool'
+  | 'update'
   | 'user';
 
 export interface TranscriptEntryDraft {
@@ -84,6 +97,9 @@ export interface TranscriptEntryDraft {
   kind: TranscriptKind;
   note?: string;
   preformatted?: boolean;
+  steps?: string;
+  commands?: Array<{ text: string; failed: boolean }>;
+  moreCommands?: number;
   title: string;
   jobId?: string;
   todoList?: TodoDisplayItem[];
@@ -126,6 +142,7 @@ export interface ShellState {
     body: string;
     diffPreview?: DiffPreviewModel;
     filePath?: string;
+    reason?: string;
 
     options?: { label: string; decision?: { kind: string } }[];
     title: string;
@@ -165,7 +182,12 @@ export interface ShellState {
   modelPickerEfforts?: ProjectModelEfforts;
   reasoningEffort?: ReasoningEffort;
 
+  shortcuts?: ShortcutOverrides;
   shortcutsOpen?: boolean;
+  voice?: VoiceActivity | null;
+  voiceEnabled?: boolean;
+  voiceHint?: boolean;
+  voiceMode?: VoiceMode;
   skillsPickerOpen?: boolean;
   skillsPickerIndex?: number;
   skillsPickerItems?: SkillsPickerItem[];
@@ -282,8 +304,32 @@ export function footerNotificationHint(status: string | null | undefined): strin
   return '';
 }
 
-const FOOTER_CYCLE_HINT = ' (shift+tab to cycle)';
 const OVERLAY_PANEL_MAX_WIDTH = 86;
+
+function voiceTitle(state: ShellState, at = Date.now()): TuiLine | null {
+  const activity = state.voice;
+  if (!activity) return null;
+  const muted = { color: mutedColor() };
+  if (activity.phase === 'warmup') return line(span(' keep holding… ', muted));
+  if (activity.phase === 'starting') return line(span(' ○ starting… ', muted));
+  if (activity.phase === 'transcribing') {
+    return line(span(` ${voiceSpinner(activity.tick)} `, { color: 'cyan' }), span('transcribing… ', muted));
+  }
+  const pulse = Math.floor(at / 500) % 2 === 0;
+  return line(
+    span(' ● ', { color: 'red', bold: pulse, dim: !pulse }),
+    span(`${voiceClock(activity, at)}  `, muted),
+    ...voiceWave(activity.levels).map((glyph, index) => span(glyph, { color: VOICE_GRADIENT[index] })),
+    span('  listening… ', muted),
+  );
+}
+
+function voiceCursor(state: ShellState, at = Date.now()): TuiSpan | null {
+  const activity = state.voice;
+  if (!activity || activity.phase !== 'recording') return null;
+  const level = activity.levels[activity.levels.length - 1] ?? 0;
+  return span(voiceLevelGlyph(level), { color: VOICE_GRADIENT[Math.floor(at / 150) % VOICE_GRADIENT.length] });
+}
 
 
 
@@ -340,13 +386,15 @@ function composerRowSpans(
   text: string,
   mask: readonly boolean[],
   cursorCol: number | null,
+  dim: readonly boolean[] = [],
+  cursorSpan: TuiSpan | null = null,
 ): TuiSpan[] {
   const spans: TuiSpan[] = [];
-  const push = (value: string, marker: boolean, cursor: boolean) => {
+  const push = (value: string, marker: boolean, cursor: boolean, faded = false) => {
     if (!value) return;
     spans.push(
       span(value, {
-        ...(marker ? { color: 'cyan' } : {}),
+        ...(marker ? { color: 'cyan' } : faded ? { color: mutedColor() } : {}),
         ...(cursor ? { inverse: true } : {}),
       }),
     );
@@ -355,9 +403,10 @@ function composerRowSpans(
   const flushTo = (end: number) => {
     while (cut < end) {
       const marker = mask[cut] ?? false;
+      const faded = dim[cut] ?? false;
       let runEnd = cut + 1;
-      while (runEnd < end && (mask[runEnd] ?? false) === marker) runEnd += 1;
-      push(text.slice(cut, runEnd), marker, false);
+      while (runEnd < end && (mask[runEnd] ?? false) === marker && (dim[runEnd] ?? false) === faded) runEnd += 1;
+      push(text.slice(cut, runEnd), marker, false, faded);
       cut = runEnd;
     }
   };
@@ -366,7 +415,8 @@ function composerRowSpans(
     return spans;
   }
   flushTo(Math.min(cursorCol, text.length));
-  push(text[cursorCol] ?? ' ', mask[cursorCol] ?? false, true);
+  if (cursorSpan && cursorCol >= text.length) spans.push(cursorSpan);
+  else push(text[cursorCol] ?? ' ', mask[cursorCol] ?? false, true);
   cut = Math.min(cursorCol + 1, text.length);
   flushTo(text.length);
   return spans;
@@ -378,12 +428,13 @@ function buildComposerInputLines(
   promptLabel: string,
   placeholder: string,
   width: number,
+  { dim, cursorSpan = null }: { dim?: [number, number]; cursorSpan?: TuiSpan | null } = {},
 ): TuiLine[] {
   if (!input) {
     return [
       line(
         span(promptLabel, { color: 'cyan' }),
-        span(' ', { inverse: true }),
+        cursorSpan ?? span(' ', { inverse: true }),
         span(placeholder, { color: mutedColor() }),
       ),
     ];
@@ -411,6 +462,11 @@ function buildComposerInputLines(
     consumed += row.length;
   }
   const mask = composerMarkerMask(rows.join(''));
+  const rowsOffset = (offset: number) => offset - (input.slice(0, offset).match(/[\r\n]/g)?.length ?? 0);
+  const [dimStart, dimEnd] = dim ? [rowsOffset(dim[0]), rowsOffset(dim[1])] : [0, 0];
+  const dimMask = dim
+    ? Array.from({ length: consumed }, (_, index) => index >= dimStart && index < dimEnd)
+    : [];
 
   return rows
     .slice(firstRow, firstRow + COMPOSER_INPUT_MAX_ROWS)
@@ -427,6 +483,8 @@ function buildComposerInputLines(
           text,
           mask.slice(rowStart, rowStart + text.length),
           absoluteRow === cursorRow ? cursorCol : null,
+          dimMask.slice(rowStart, rowStart + text.length),
+          cursorSpan,
         ),
       );
     });
@@ -443,6 +501,8 @@ function getEntryColor(kind: TranscriptKind): string {
       return 'yellow';
     case 'tool':
       return 'blue';
+    case 'update':
+      return 'green';
     case 'user':
       return 'cyan';
   }
@@ -784,19 +844,68 @@ export function renderTodoListLines(
   return lines;
 }
 
+function bulletedBodyLines(body: string, width: number, kind: TranscriptKind): TuiLine[] {
+  const color = getEntryColor(kind);
+  if (!body) return [line(span('●', { color }))];
+  const bodyLines = renderFormattedBodyLines(body, width, kind);
+  const first = bodyLines[0];
+  if (first && first.spans[0]?.text === '  ') {
+    return [{ spans: [span('● ', { color }), ...first.spans.slice(1)] }, ...bodyLines.slice(1)];
+  }
+  return [line(span('●', { color })), ...bodyLines];
+}
+
+function renderUpdateEntryLines(
+  entry: TranscriptEntry | TranscriptEntryDraft,
+  width: number,
+): TuiLine[] {
+  const body = entry.body.trim();
+  const lines: TuiLine[] = body ? bulletedBodyLines(body, width, 'update') : [];
+  if (lines.length > 0 && (entry.steps || entry.commands?.length || entry.moreCommands)) {
+    lines.push(plainLine(''));
+  }
+  if (entry.steps) {
+    for (const row of wrapText(entry.steps, Math.max(1, width - 2))) {
+      lines.push(plainLine(`  ${row}`, mutedStyle()));
+    }
+  }
+  for (const command of entry.commands ?? []) {
+    const style = command.failed ? { color: 'yellow' } : mutedStyle();
+    lines.push(
+      line(
+        span('  $ ', mutedStyle()),
+        span(fitLine(command.text, Math.max(8, width - 4)), style),
+      ),
+    );
+  }
+  if (entry.moreCommands) {
+    lines.push(
+      plainLine(
+        `  + ${entry.moreCommands} more ${entry.moreCommands === 1 ? 'command' : 'commands'}`,
+        mutedStyle(),
+      ),
+    );
+  }
+  return lines;
+}
+
 export function renderTranscriptEntryLines(
   entry: TranscriptEntry | TranscriptEntryDraft,
   width: number,
 ): TuiLine[] {
+  if (entry.kind === 'update') return renderUpdateEntryLines(entry, width);
   const color = getEntryColor(entry.kind);
-  const lines: TuiLine[] = [
-    line(span('● ', { color }), span(entry.title, { color, bold: true })),
-  ];
-  lines.push(
-    ...(entry.preformatted
-      ? renderPreformattedBodyLines(entry.body, width, entry.kind)
-      : renderFormattedBodyLines(entry.body, width, entry.kind)),
-  );
+  const answer = entry.kind === 'assistant' && entry.title === 'Response' && !entry.preformatted;
+  const lines: TuiLine[] = answer
+    ? bulletedBodyLines(entry.body.trim(), width, entry.kind)
+    : [line(span('● ', { color }), span(entry.title, { color, bold: true }))];
+  if (!answer) {
+    lines.push(
+      ...(entry.preformatted
+        ? renderPreformattedBodyLines(entry.body, width, entry.kind)
+        : renderFormattedBodyLines(entry.body, width, entry.kind)),
+    );
+  }
   if (entry.diffPreview) {
     lines.push(...renderDiffPreviewLines(entry.diffPreview, width));
   }
@@ -850,23 +959,54 @@ function renderDiffPreviewLines(
   preview: DiffPreviewModel,
   width: number,
   maxDiffLines = TRANSCRIPT_DIFF_PREVIEW_LINES,
+  { summary = false }: { summary?: boolean } = {},
 ): TuiLine[] {
-  return [
-    plainLine(
-      `  Added ${preview.added} line${preview.added === 1 ? '' : 's'}, removed ${preview.removed} line${preview.removed === 1 ? '' : 's'}`,
-      { color: 'gray' },
-    ),
-    ...preview.lines.slice(0, maxDiffLines).map((diffLine) =>
-      line(
-        span(`${diffLinePrefix(diffLine.kind)} `, {
-          color: diffLineColor(diffLine.kind),
-        }),
-        span(fitLine(diffLine.content || ' ', width - 4), {
-          color: diffLineColor(diffLine.kind),
-        }),
+  const lines: TuiLine[] = [];
+  if (summary) {
+    lines.push(
+      plainLine(
+        `  Added ${preview.added} line${preview.added === 1 ? '' : 's'}, removed ${preview.removed} line${preview.removed === 1 ? '' : 's'}`,
+        { color: 'gray' },
       ),
-    ),
-  ];
+    );
+  }
+  const shown = preview.lines.slice(0, maxDiffLines);
+  const numberWidth = Math.max(
+    0,
+    ...shown.map((diffLine) => (diffLine.lineNumber == null ? 0 : String(diffLine.lineNumber).length)),
+  );
+  const pad = numberWidth ? `  ${''.padStart(numberWidth)}` : ' ';
+  const gutter = (value: number | null) =>
+    span(
+      numberWidth ? `  ${(value == null ? '' : String(value)).padStart(numberWidth)} ` : '  ',
+      mutedStyle(),
+    );
+  let sawChange = false;
+  for (const diffLine of shown) {
+    if (diffLine.kind === 'hunk') {
+      if (/^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/.test(diffLine.content)) {
+        if (sawChange) lines.push(line(span(`${pad} ⋮`, mutedStyle())));
+      } else {
+        const note = diffLine.content.replace(/^@@\s*|\s*@@$/g, '').trim();
+        if (note) lines.push(line(span(`${pad}   ${note}`, mutedStyle())));
+      }
+      continue;
+    }
+    sawChange = true;
+    const color = diffLineColor(diffLine.kind);
+    lines.push(
+      line(
+        gutter(diffLine.lineNumber),
+        span(`${diffLinePrefix(diffLine.kind)} `, { color }),
+        span(fitLine(diffLine.content || ' ', Math.max(8, width - (numberWidth ? numberWidth + 5 : 4))), { color }),
+      ),
+    );
+  }
+  const hidden = preview.lines.slice(maxDiffLines).filter((diffLine) => diffLine.kind !== 'hunk').length;
+  if (hidden > 0) {
+    lines.push(line(span(`${pad} … +${hidden} more ${hidden === 1 ? 'line' : 'lines'}`, mutedStyle())));
+  }
+  return lines;
 }
 
 function tokenUsageLines(usage: string): TuiLine[] {
@@ -908,7 +1048,7 @@ function footerTransientStatus(
   if (text === AGENT_MODE_LOCKED_STATUS) {
     return { color: 'yellow', text, icon: '!' };
   }
-  if (text === 'Copied selection' || text === 'Copied link') {
+  if (text === 'Copied selection' || text === 'Copied link' || text === 'Copied path') {
     return { color: 'green', text, icon: '✓' };
   }
   if (text === 'Opened link') {
@@ -929,7 +1069,9 @@ function backgroundJobIndicatorSpans(state: ShellState): TuiSpan[] {
 
 
 
-  const hint = state.busy ? ' · ctrl+b' : ' · /jobs';
+  const hint = state.busy
+    ? ` · ${shortcutLabel('backgroundJobs', state.shortcuts).toLowerCase()}`
+    : ' · /jobs';
   return [
     span('   ', { color: 'gray', dim: true }),
     span(`● ${runningCount} ${noun} running`, { color: 'green', bold: true }),
@@ -1142,7 +1284,9 @@ function composerFooterModeLines(
   const row = fitComposerFooterRow({
     modeLabels,
     modeLabelFallback: `Mode: ${agentModeShortLabel(state.agentMode)}`,
-    cycleHint: state.busy ? '' : FOOTER_CYCLE_HINT,
+    cycleHint: state.busy
+      ? ''
+      : ` (${shortcutLabel('cycleMode', state.shortcuts).toLowerCase()} to cycle)`,
     rightHints: composerFooterRightHints(state),
     leadWidth: combined ? displayWidth(modelLabel + effortText) + FOOTER_MODEL_SEPARATOR.length : 0,
     tailWidth,
@@ -1516,7 +1660,6 @@ function buildLiveLines(
       }
     }
   }
-  lines.push(plainLine(''));
   return lines;
 }
 
@@ -2278,11 +2421,18 @@ export function approvalPreviewRows(
       prompt.diffPreview,
       previewWidth,
       prompt.diffPreview.lines.length,
+      { summary: true },
     );
   }
-  return wrapText(prompt.body, previewWidth).map((text) =>
-    plainLine(text, { color: OVERLAY_BORDER_COLOR }),
-  );
+  const reasonRows = prompt.reason
+    ? [...wrapText(prompt.reason, previewWidth).map((text) => plainLine(text, { bold: true })), plainLine('')]
+    : [];
+  return [
+    ...reasonRows,
+    ...wrapText(prompt.body, previewWidth).map((text) =>
+      plainLine(text, { color: OVERLAY_BORDER_COLOR }),
+    ),
+  ];
 }
 
 export function approvalScrollLimit(
@@ -2560,7 +2710,7 @@ function buildOverlayLines(
     return buildOverlayPanel(lines, width, OVERLAY_BORDER_COLOR, height);
   }
   if (state.shortcutsOpen) {
-    lines.push(...buildShortcutsPanel(buildShortcutGroups(), width, height));
+    lines.push(...buildShortcutsPanel(buildShortcutGroups(process.platform, state.shortcuts), width, height));
   }
   if (state.skillsPickerOpen) {
     lines.push(
@@ -2704,6 +2854,36 @@ function countSectionLines(sections: TuiSection[]): number {
   return sections.reduce((sum, section) => sum + section.lines.length, 0);
 }
 
+function livePanelPinned(state: ShellState): boolean {
+  return Boolean(
+    state.approvalPrompt ||
+      state.sudoPrompt ||
+      state.userInputPrompt ||
+      state.jobsPickerOpen ||
+      state.shortcutsOpen ||
+      state.modelPickerOpen ||
+      state.skillsPickerOpen ||
+      state.resumePickerOpen,
+  );
+}
+
+export function transcriptLiveRowCount(
+  state: ShellState,
+  cols: number,
+  spinnerFrame: number,
+  elapsedSeconds: number,
+  nowMs = 0,
+): number {
+  if (livePanelPinned(state)) return 0;
+  return buildLiveLines(
+    state,
+    Math.max(1, frameContentWidth(cols) - 2),
+    spinnerFrame,
+    elapsedSeconds,
+    nowMs,
+  ).length;
+}
+
 export function userInputViewportForFrame(
   state: ShellState,
   cols: number,
@@ -2713,13 +2893,9 @@ export function userInputViewportForFrame(
   nowMs = 0,
 ): UserInputViewport {
   const contentWidth = frameContentWidth(cols);
-  const liveRows = buildLiveLines(
-    state,
-    contentWidth,
-    spinnerFrame,
-    elapsedSeconds,
-    nowMs,
-  ).length;
+  const liveRows = livePanelPinned(state)
+    ? buildLiveLines(state, contentWidth, spinnerFrame, elapsedSeconds, nowMs).length
+    : 0;
   const overlayHeight = Math.max(
     0,
     rows - liveRows - composerFooterLines(state, contentWidth).length,
@@ -2756,6 +2932,17 @@ function sliceTranscriptLines(
   return lines.slice(start, start + maxLines);
 }
 
+const BACK_TO_BOTTOM_LABEL = '↓ Back to Bottom (Ctrl + End)';
+
+function backToBottomLines(width: number): TuiLine[] {
+  const label = fitLine(BACK_TO_BOTTOM_LABEL, width);
+  const pad = Math.max(0, Math.floor((width - displayWidth(label)) / 2));
+  return [
+    line(span(' '.repeat(pad)), span(label, { color: 'cyan', bold: true })),
+    plainLine(''),
+  ];
+}
+
 export function buildTuiFrame(
   state: ShellState,
   cols: number,
@@ -2777,19 +2964,30 @@ export function buildTuiFrame(
       }
       lines.push(...block);
     });
+    if (!livePanelPinned(state)) {
+      lines.push(...buildLiveLines(state, wrapWidth, spinnerFrame, elapsedSeconds, nowMs));
+    }
     return lines;
   };
   let transcriptLines = buildTranscriptLines(contentWidth);
   const sections: TuiSection[] = [];
-  const liveLines = buildLiveLines(
-    state,
-    contentWidth,
-    spinnerFrame,
-    elapsedSeconds,
-    nowMs,
-  );
-  if (liveLines.length > 0) {
-    sections.push({ kind: 'live', lines: liveLines });
+  if (livePanelPinned(state)) {
+    const liveLines = buildLiveLines(
+      state,
+      contentWidth,
+      spinnerFrame,
+      elapsedSeconds,
+      nowMs,
+    );
+    const answering = Boolean(
+      state.approvalPrompt || state.sudoPrompt || state.userInputPrompt,
+    );
+    if (liveLines.length > 0) {
+      sections.push({
+        kind: 'live',
+        lines: answering ? liveLines : [...liveLines, plainLine('')],
+      });
+    }
   }
   const overlayActive = Boolean(
     state.approvalPrompt || state.sudoPrompt || state.userInputPrompt,
@@ -2842,22 +3040,36 @@ export function buildTuiFrame(
       );
     } else {
       const promptLabel = composerPromptLabel(state);
-      const placeholder = state.busy
+      const basePlaceholder = state.busy
         ? 'Type to queue the next message'
         : 'Type a request or /help';
+      const placeholder = state.voice
+        ? ''
+        : state.voiceEnabled && state.voiceHint
+          ? `${basePlaceholder}  ·  ${voiceHint({ shortcuts: state.shortcuts ?? {}, voiceMode: state.voiceMode ?? 'hold' })}`
+          : basePlaceholder;
+      const interim = state.voice?.interim.trim() ?? '';
+      const shown = interim
+        ? joinDictatedText(state.input, state.cursor, interim)
+        : { input: state.input, cursor: state.cursor };
       composerLines.push(
         ...buildComposerInputLines(
-          state.input,
-          state.cursor,
+          shown.input,
+          shown.cursor,
           promptLabel,
           placeholder,
           contentWidth,
+          {
+            ...(interim ? { dim: [shown.cursor - interim.length, shown.cursor] as [number, number] } : {}),
+            cursorSpan: voiceCursor(state),
+          },
         ),
       );
     }
     sections.push({
       kind: 'composer',
       lines: [...composerLines, plainLine(''), ...composerFooterLines(state, contentWidth)],
+      ...(voiceTitle(state) ? { title: voiceTitle(state)! } : {}),
     });
   }
   if (state.userInputPrompt) {
@@ -2901,14 +3113,8 @@ export function buildTuiFrame(
 
 
 
-  const composerReserve =
-    state.resumePickerOpen ||
-    state.approvalPrompt ||
-    state.sudoPrompt ||
-    state.userInputPrompt
-      ? 0
-      : 4;
-  const transcriptBudget = Math.max(1, rows - reservedLines - composerReserve - 1);
+  const composerGap = sections.some((section) => section.kind === 'composer') ? 1 : 0;
+  let transcriptBudget = Math.max(1, rows - reservedLines - composerGap - 1);
   let transcriptScrollLimit = Math.max(0, transcriptLines.length - transcriptBudget);
 
 
@@ -2918,17 +3124,25 @@ export function buildTuiFrame(
     transcriptLines = buildTranscriptLines(contentWidth - 2);
     transcriptScrollLimit = Math.max(0, transcriptLines.length - transcriptBudget);
   }
-  const transcriptScrollOffset = Math.min(
+  let transcriptScrollOffset = Math.min(
     Math.max(state.transcriptScrollOffset, 0),
     transcriptScrollLimit,
   );
+  if (transcriptScrollOffset > 0 && transcriptBudget > 1) {
+    transcriptBudget -= 1;
+    transcriptScrollLimit += 1;
+    transcriptScrollOffset = Math.min(state.transcriptScrollOffset, transcriptScrollLimit);
+    const pill = backToBottomLines(contentWidth > 2 ? contentWidth - 2 : contentWidth);
+    const liveIndex = sections.findIndex((section) => section.kind === 'live');
+    if (liveIndex >= 0) {
+      sections[liveIndex] = { ...sections[liveIndex]!, lines: [...pill, ...sections[liveIndex]!.lines] };
+    } else {
+      sections.unshift({ kind: 'live', lines: pill });
+    }
+  }
   sections.unshift({
     kind: 'transcript',
-    lines: sliceTranscriptLines(
-      transcriptLines,
-      transcriptBudget,
-      transcriptScrollOffset,
-    ),
+    lines: sliceTranscriptLines(transcriptLines, transcriptBudget, transcriptScrollOffset),
   });
 
   return {

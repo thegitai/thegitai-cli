@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { DEFAULT_THEGITAI_HOST } from './default-host.js';
 import { getInstallId } from '../install-id.js';
 
@@ -164,11 +165,13 @@ export async function retryTransient<T>(
     baseDelayMs = 400,
     deadlineMs,
     now = () => Date.now(),
+    signal,
   }: {
     retries?: number;
     baseDelayMs?: number;
     deadlineMs?: number;
     now?: () => number;
+    signal?: AbortSignal;
   } = {},
 ): Promise<T> {
   const startedAt = now();
@@ -176,9 +179,11 @@ export async function retryTransient<T>(
     deadlineMs == null ? Infinity : deadlineMs - (now() - startedAt);
   let attempt = 0;
   for (;;) {
+    signal?.throwIfAborted();
     try {
       return await run();
     } catch (error) {
+      signal?.throwIfAborted();
       if (attempt >= retries || !isTransientNetworkError(error)) throw error;
       const delayMs = baseDelayMs * 2 ** attempt;
 
@@ -186,7 +191,7 @@ export async function retryTransient<T>(
 
       if (remainingMs() <= delayMs) throw error;
       attempt += 1;
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      await delay(delayMs, undefined, { signal });
     }
   }
 }

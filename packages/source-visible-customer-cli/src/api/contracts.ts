@@ -406,6 +406,11 @@ export interface ChatInterjectionDeliveredEvent {
   messageIds: string[];
 }
 
+export interface ChatProgressEvent {
+  turnId: string;
+  text: string;
+}
+
 export type ChatStatusPhase =
   | 'thinking'
   | 'analyzing_image'

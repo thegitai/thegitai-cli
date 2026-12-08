@@ -1,5 +1,6 @@
 import { sessionMcp } from '../mcp-client.js';
 import { readProjectModelEfforts, projectModelEffort } from '../project-model-preferences.js';
+import type { ReasoningEffort } from '../reasoning-effort.js';
 import { randomUUID } from 'node:crypto';
 import { drainBackgroundJobNotifications } from '../background-jobs.js';
 import { cancelActiveCommand } from '../executor.js';
@@ -15,12 +16,14 @@ import {
   snapshotFromSession,
 } from '../session-store.js';
 import { executeLocalToolCall } from '../tool-executor.js';
+import { fetchCommandReason } from './command-reason.js';
 import { saveGeneratedImage } from '../tools/save-generated-image.js';
 import { readEditDiagnosticsPlan } from '../tools/shell-diagnostics.js';
 import type { CliAuthConfig } from './auth.js';
 import type {
   ChatInterjectionDeliveredEvent,
   ChatInterjectionRequest,
+  ChatProgressEvent,
   ChatResultPayload,
   ChatStatusEvent,
   ChatToolCallEvent,
@@ -945,6 +948,14 @@ async function runTurnStream({
         onInterjectionDelivered?.(delivered);
         break;
       }
+      case 'progress': {
+        const text = String((data as Partial<ChatProgressEvent> | null)?.text ?? '').trim();
+        if (text) {
+          latestNotes.set(session, text);
+          session.onProgressUpdate?.(text);
+        }
+        break;
+      }
       case 'status': {
         const status = (data ?? {}) as Partial<ChatStatusEvent>;
         if (status.phase === 'analyzing_image') {
@@ -984,7 +995,11 @@ async function runTurnStream({
       case 'tool-result': {
         const toolResult = data as ChatToolResultEvent;
         if (toolResult?.call?.name) {
-          session.onToolEvent?.({ call: toolResult.call, result: toolResult.result });
+          session.onToolEvent?.({
+            call: toolResult.call,
+            result: toolResult.result,
+            reportedByServer: true,
+          });
         }
         break;
       }
@@ -1121,6 +1136,9 @@ async function sendServerUserMessageInner({
   session,
   input,
   jobFollowUp = false,
+  supportsJobFollowUp = true,
+  persistFailedSession = true,
+  reasoningEffort,
   imageAttachments = [],
   fetchImpl = globalThis.fetch,
   signal,
@@ -1132,6 +1150,9 @@ async function sendServerUserMessageInner({
   session: SessionState;
   input: string;
   jobFollowUp?: boolean;
+  supportsJobFollowUp?: boolean;
+  persistFailedSession?: boolean;
+  reasoningEffort?: ReasoningEffort;
   imageAttachments?: ChatTurnRequest['imageAttachments'];
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
@@ -1148,6 +1169,7 @@ async function sendServerUserMessageInner({
   toolBudgetReached?: boolean;
   usageSummary?: ChatResultPayload['usageSummary'];
 }> {
+  signal?.throwIfAborted();
   if (!jobFollowUp) session.sessionLastPromptAt = new Date().toISOString();
   const autoAttach = autoAttachImages(input, session.rootDir, imageAttachments);
   const requestImageAttachments =
@@ -1180,14 +1202,14 @@ async function sendServerUserMessageInner({
     ...collectMemoryRequest(session.rootDir, session.env),
     localClock: collectLocalClock(),
     modelId: session.modelId,
-    reasoningEffort: projectModelEffort(
+    reasoningEffort: reasoningEffort ?? projectModelEffort(
       readProjectModelEfforts(session.rootDir, config.serverUrl, session.env),
       session.modelId,
     ),
     session: snapshotForServer(session),
     input: requestInputBase,
     backgroundJobUpdate: backgroundJobUpdate || undefined,
-    supportsJobFollowUp: true,
+    supportsJobFollowUp,
     ...(jobFollowUp ? { jobFollowUp: true } : {}),
     clientEnvironment: collectClientEnvironment({ env: session.env }),
     projectOrientation:
@@ -1204,6 +1226,7 @@ async function sendServerUserMessageInner({
     autoYes: session.autoYes,
     agentMode: session.agentMode,
   };
+  signal?.throwIfAborted();
   const trace = createTraceContext();
   let completed = false;
   let turnEnded = false;
@@ -1239,6 +1262,18 @@ async function sendServerUserMessageInner({
     signal?.addEventListener('abort', preserveOnAbort, { once: true });
     signal?.addEventListener('abort', cancelTurn, { once: true });
   }
+  const previousExplainCommand = session.explainCommand;
+  latestNotes.delete(session);
+  session.explainCommand = (command: string) =>
+    fetchCommandReason({
+      config,
+      command,
+      request:
+        latestUserRequest(session, preTurnHistoryLength) ||
+        (jobFollowUp ? latestUserRequest(session) : requestInputBase),
+      note: latestNotes.get(session) ?? '',
+      fetchImpl,
+    });
   try {
     let outcome: TurnOutcome;
     try {
@@ -1339,12 +1374,15 @@ async function sendServerUserMessageInner({
 
       appendTurnFailureMarker(session, category);
     }
-    try {
-      saveSessionState(session, session.env);
-    } catch {}
+    if (persistFailedSession) {
+      try {
+        saveSessionState(session, session.env);
+      } catch {}
+    }
     throw error;
   } finally {
     turnEnded = true;
+    session.explainCommand = previousExplainCommand;
     signal?.removeEventListener('abort', preserveOnAbort);
     signal?.removeEventListener('abort', cancelTurn);
     attempt.close(completed);
@@ -1354,6 +1392,22 @@ async function sendServerUserMessageInner({
   }
 }
 
+
+const latestNotes = new WeakMap<SessionState, string>();
+
+function latestUserRequest(session: SessionState, from = 0): string {
+  for (let index = session.history.length - 1; index >= from; index -= 1) {
+    const entry = session.history[index] as { role?: string; kind?: string; userInput?: unknown };
+    if (
+      entry?.role === 'user' &&
+      (entry.kind === 'turnStart' || entry.kind === 'userInterjection') &&
+      typeof entry.userInput === 'string'
+    ) {
+      return entry.userInput;
+    }
+  }
+  return '';
+}
 
 function isTurnLostByServer(error: unknown): boolean {
   return error instanceof ServerApiError && error.code === 'RECOVERY_UNAVAILABLE';

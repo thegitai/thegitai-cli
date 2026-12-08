@@ -107,12 +107,14 @@ export interface SessionState {
   onImageGeneration?: (active: boolean) => void;
   onRecovery?: (status: TurnRecoveryStatus) => void;
   onAccountUsage?: (usage: AccountUsage) => void;
-  onToolEvent: ((event: { call: ToolCall; result: unknown }) => void) | null;
+  onToolEvent: ((event: { call: ToolCall; result: unknown; reportedByServer?: boolean }) => void) | null;
   onToolStart?: (call: ToolCall) => void;
+  onProgressUpdate?: (text: string) => void;
   turnAbortSignal?: AbortSignal;
   grants: SessionGrants;
   requestPermission: PermissionRequester | null;
   requestSudoPassword: SudoPasswordRequester | null;
+  explainCommand?: ((command: string) => Promise<string | null>) | null;
   requestUserInput:
     | ((
         request: { questions: UserInputQuestion[] },
@@ -150,7 +152,7 @@ export interface CreateSessionOptions {
     | null;
   onStatus?: ((message: string) => void) | null;
   onContextLog?: ((message: string) => void) | null;
-  onToolEvent?: ((event: { call: ToolCall; result: unknown }) => void) | null;
+  onToolEvent?: ((event: { call: ToolCall; result: unknown; reportedByServer?: boolean }) => void) | null;
   env?: NodeJS.ProcessEnv;
   sessionId?: string;
   sessionName?: string | null;

@@ -1,6 +1,7 @@
 mod protocol;
 mod render;
 mod text;
+mod voice;
 
 use std::io::{self, BufRead, BufReader, Write};
 use std::sync::mpsc;
@@ -39,7 +40,7 @@ const DISABLE_FOCUS_REPORTING: &[u8] = b"\x1b[?1004l";
 const ENABLE_ALTERNATE_SCROLL: &[u8] = b"\x1b[?1007h";
 const DISABLE_ALTERNATE_SCROLL: &[u8] = b"\x1b[?1007l";
 const WHEEL_KEY_BURST_WINDOW: Duration = Duration::from_millis(12);
-const WHEEL_SCROLL_LINES: i16 = 8;
+const WHEEL_SCROLL_LINES: i16 = 3;
 const DRAG_SCROLL_LINES: i16 = 1;
 const DRAG_SCROLL_INTERVAL: Duration = Duration::from_millis(50);
 const MULTI_CLICK_TIMEOUT: Duration = Duration::from_millis(500);
@@ -1026,10 +1027,16 @@ fn main() -> Result<()> {
     let mut pending_scroll_offset: Option<usize> = None;
     let mut last_drag_scroll_at: Option<Instant> = None;
 
+    let (voice_tx, voice_rx) = mpsc::channel::<TuiEvent>();
+    let mut voice = voice::Voice::new(voice_tx);
+
     let (cols, rows) = terminal.size().map(|size| (size.width, size.height))?;
     write_child_message(&mut protocol_out, &ChildMessage::Ready { cols, rows })?;
 
     while !quit {
+        while let Ok(event) = voice_rx.try_recv() {
+            write_child_message(&mut protocol_out, &ChildMessage::Event(event))?;
+        }
         while let Ok(message) = frame_rx.try_recv() {
             match message {
                 ParentMessage::Frame(frame) => {
@@ -1049,6 +1056,10 @@ fn main() -> Result<()> {
 
                     io::stdout().execute(SetTitle(text::normalize_title(&text)))?;
                 }
+                ParentMessage::VoiceStart { path, max_seconds } => voice.start(path, max_seconds),
+                ParentMessage::VoiceStop => voice.stop(),
+                ParentMessage::VoiceCancel => voice.cancel(),
+                ParentMessage::VoiceProbe => voice.probe(),
                 ParentMessage::Quit => {
                     quit = true;
                 }

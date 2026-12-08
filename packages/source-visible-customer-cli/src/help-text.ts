@@ -1,4 +1,5 @@
 import chalk from './colors.js';
+import { shortcutLabel, type ShortcutAction, type ShortcutOverrides } from './keyboard-shortcuts.js';
 import { getCliVersion, getPlatformTag } from './version.js';
 
 export interface HelpTextOptions {
@@ -22,18 +23,23 @@ function pasteShortcutForPlatform(): string {
 
 const PASTE_SHORTCUT = pasteShortcutForPlatform();
 
-const HELP_MARKDOWN = [
+function helpMarkdown(shortcuts: ShortcutOverrides = {}): string {
+  const key = (id: ShortcutAction) => shortcutLabel(id, shortcuts);
+  return [
   '# TheGitAI',
   '',
-  'Interactive terminal coding agent. Local repo search, file edits, and',
-  'shell commands run on your machine. Model inference and server-executed',
-  'tools run on the server.',
+  'Interactive terminal coding agent with a one-shot mode for scripts.',
+  'Local repo search, file edits, and shell commands run on your machine.',
+  'Model inference and server-executed tools run on the server.',
   '',
   '## Usage',
   '',
   '- `ai` - start an interactive chat session in the current repo',
   '- `ai "<request>"` - start an interactive session with `<request>` as the first message',
-  '- Coding sessions require terminal stdin and stdout; piped prompts are not supported.',
+  '- `ai -p "<request>"` - run one request without a terminal and print the final answer',
+  '- One-shot progress and errors go to stderr. Sign in with `ai login` first.',
+  '- One-shot runs are ephemeral and stop their background jobs when they exit.',
+  '- Use `--yes` when a trusted one-shot request needs actions that normally ask for approval.',
   '',
   '## Auth',
   '',
@@ -85,6 +91,9 @@ const HELP_MARKDOWN = [
   '',
   '## Options',
   '',
+  '- `-p, --print <request>` - run one request and exit with its status',
+  '- `--model <id|name>` - choose a public model for this process',
+  '- `--effort <level>` - choose default, low, balanced, or deep for this process',
   '- `-y, --yes` - start in Bypass all permissions mode',
   '- `-h, --help` - show this help',
   '- `-v, --version` - print the version and exit',
@@ -101,12 +110,12 @@ const HELP_MARKDOWN = [
   '- Plan - read-only; the agent can inspect, ask typed questions, and plan,',
   '  with file-reading shell commands only. It will not edit files or run tests,',
   '  builds, diagnostics, package managers, project code, or network probes.',
-  '- In the TUI, press **?** on an empty composer for the keyboard-and-mouse panel. Shift+Tab cycles Default → Bypass → Plan (refused while the agent is working), mouse drag copies transcript/footer text, left-click opens rendered links, right-click copies rendered links or pastes in the sticky composer/footer when no selection is active, double-click copies a word, and triple-click copies a row.',
+  `- In the TUI, press **?** on an empty composer for the keyboard-and-mouse panel. ${key('cycleMode')} cycles Default → Bypass → Plan (refused while the agent is working), mouse drag copies transcript/footer text, left-click opens rendered links, right-click copies rendered links or pastes in the sticky composer/footer when no selection is active, double-click copies a word, and triple-click copies a row.`,
   '',
   '## Keys & clipboard',
   '',
   '- **?** on an empty composer opens the keyboard-and-mouse panel.',
-  '- **Enter** sends • **Shift+Tab** cycles Default → Bypass → Plan (only',
+  `- **Enter** sends • **${key('cycleMode')}** cycles Default → Bypass → Plan (only`,
   '  between turns) • **Esc** cancels the turn •',
   '  **Ctrl+C** clears the composer or the queued message, and quits once there',
   '  is nothing left to clear. These are the same on macOS, Linux, and Windows.',
@@ -115,9 +124,15 @@ const HELP_MARKDOWN = [
   '  picks it up at its next step instead of waiting for the turn to finish, and',
   '  the Your messages panel tracks it from queued to delivered. **↑** brings it',
   '  back for editing and **Esc**/**Ctrl+C** discards it; both unlock the',
-  '  composer for the next message. **Ctrl+V** pastes a screenshot onto the',
+  `  composer for the next message. **${key('pasteImage')}** pastes a screenshot onto the`,
   '  queued message, and it is delivered into the running turn with the text.',
-  '- **Ctrl+G** turns desktop notifications on or off. One is raised when a turn',
+  `- **/voice** turns voice dictation on, and it stays on between sessions. Then hold **${key('pushToTalk')}**`,
+  '  to talk and let go to stop: your words land in the composer at the cursor and',
+  '  are never sent on their own. **Esc** or **Ctrl+C** cancels a recording.',
+  '  `/voice tap` switches to tap to start and tap again to stop, `/voice hold`',
+  '  switches back, and `/voice off` turns it off. The microphone is used only',
+  '  while you record.',
+  `- **${key('notifications')}** turns desktop notifications on or off. One is raised when a turn`,
   '  ends and when a permission prompt or a question is waiting for you, but',
   '  only while the terminal is in the background - if you are looking at the',
   '  session you are told nothing. Coming back clears it. The choice is',
@@ -168,11 +183,14 @@ const HELP_MARKDOWN = [
   '- `/resume` - resume a saved session for this repo',
   '- `/jobs` - manage long-running commands like dev servers and watchers:',
   '  browse them, press Enter to expand one and read its output, k to stop it',
-  '- Ctrl+B - open the same jobs picker, and the only way in while the agent',
+  `- ${key('backgroundJobs')} - open the same jobs picker, and the only way in while the agent`,
   '  is working; press it again or Esc to close without touching the turn',
   '- `/jobs output <id>` - print one job\'s full captured output',
   '- `/jobs kill <id>` - stop one background job',
-  '- `/notify` - turn desktop notifications on or off (same as Ctrl+G)',
+  `- \`/notify\` - turn desktop notifications on or off (same as ${key('notifications')})`,
+  '- `/voice` - turn voice dictation on or off; `/voice hold` or `/voice tap` picks how you record',
+  '- `/keybindings` - change the keys for the agent mode, image paste, background',
+  '  jobs, notifications and dictation',
   '- `/new` - start a new conversation; this session remains saved',
   '- `/logout` - sign out and quit',
   '- `/exit` - quit the session',
@@ -215,7 +233,7 @@ const HELP_MARKDOWN = [
   '  stays quiet once the model has responded; the footer shows only a compact',
   '  shell-running indicator, `/jobs` lists, inspects, and kills jobs, and',
   '  killed jobs disappear immediately. While a turn is running the indicator',
-  '  points at Ctrl+B instead, which opens the same picker without cancelling',
+  `  points at ${key('backgroundJobs')} instead, which opens the same picker without cancelling`,
   '  or interrupting the turn. Every job is killed when the session ends.',
   '- File and shell operations are confined to the target repo root.',
   '- Sensitive directories (`.git`, `node_modules`, build output) are',
@@ -242,7 +260,8 @@ const HELP_MARKDOWN = [
   '  the same way.',
   '- For anything else, re-run the command and file the printed error',
   '  message with `/report` - there is no client-side debug mode by design.',
-].join('\n');
+  ].join('\n');
+}
 
 export function formatAboutCard(): string {
 
@@ -257,16 +276,16 @@ export function formatAboutCard(): string {
 }
 
 export function formatHelpMarkdown(): string {
-  return HELP_MARKDOWN;
+  return helpMarkdown();
 }
 
-export function formatInteractiveHelpText(): string {
-  return HELP_MARKDOWN;
+export function formatInteractiveHelpText(shortcuts?: ShortcutOverrides): string {
+  return helpMarkdown(shortcuts);
 }
 
 export function formatCliHelpText({ color = false }: HelpTextOptions = {}): string {
   if (!color) {
-    return HELP_MARKDOWN.split('\n')
+    return helpMarkdown().split('\n')
       .map((line) =>
         line
           .replace(/^#{1,6}\s+/, '')
@@ -276,7 +295,7 @@ export function formatCliHelpText({ color = false }: HelpTextOptions = {}): stri
       )
       .join('\n');
   }
-  return HELP_MARKDOWN.split('\n')
+  return helpMarkdown().split('\n')
     .map((line) => {
       const heading = line.match(/^(#{1,6})\s+(.*)$/);
       if (heading) {

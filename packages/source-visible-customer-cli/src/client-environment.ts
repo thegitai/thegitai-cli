@@ -180,6 +180,7 @@ export function collectClientEnvironment(
     scratchDir: options.scratchDir ?? ensureSessionScratchDir(),
     browserExtensionSeen:
       options.browserExtensionSeen ?? browserExtensionSeen(env),
-    computerControl: (platform === 'linux' || platform === 'darwin') && Boolean(computerHelperPath(env)),
+    computerControl:
+      (platform === 'linux' || platform === 'darwin' || platform === 'win32') && Boolean(computerHelperPath(env)),
   };
 }

@@ -38,8 +38,10 @@ export const SLASH_COMMANDS: SlashCommandOption[] = [
   { command: '/jobs', description: 'Background jobs: pick to view output or kill' },
   {
     command: '/notify',
-    description: 'Toggle desktop notifications when a turn ends (Ctrl+G)',
+    description: 'Toggle desktop notifications when a turn ends',
   },
+  { command: '/voice', description: 'Voice dictation on or off; /voice hold or /voice tap picks how' },
+  { command: '/keybindings', description: 'Change your keyboard shortcuts' },
   { command: '/report', description: 'Report a bug or request a feature privately on the TheGitAI website' },
   { command: '/about', description: 'Show version and platform info' },
   { command: '/logout', description: 'Sign out and quit' },

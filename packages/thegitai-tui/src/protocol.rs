@@ -15,6 +15,14 @@ pub enum ParentMessage {
 
     #[serde(rename = "title")]
     Title { text: String },
+    #[serde(rename = "voiceStart", rename_all = "camelCase")]
+    VoiceStart { path: String, max_seconds: u32 },
+    #[serde(rename = "voiceStop")]
+    VoiceStop,
+    #[serde(rename = "voiceCancel")]
+    VoiceCancel,
+    #[serde(rename = "voiceProbe")]
+    VoiceProbe,
     #[serde(rename = "quit")]
     Quit,
 }
@@ -38,6 +46,8 @@ pub struct TuiFrame {
 pub struct TuiSection {
     pub kind: String,
     pub lines: Vec<TuiLine>,
+    #[serde(default)]
+    pub title: Option<TuiLine>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -131,6 +141,29 @@ pub enum TuiEvent {
     TranscriptScrollTo {
         offset: usize,
     },
+    VoiceStarted {
+        recorder: String,
+        path: String,
+    },
+    VoiceLevel {
+        level: u8,
+        audio: String,
+        path: String,
+    },
+    VoiceDone {
+        path: String,
+        seconds: f64,
+    },
+    VoiceError {
+        code: String,
+        detail: String,
+        path: String,
+    },
+    VoiceProbe {
+        ok: bool,
+        code: String,
+        detail: String,
+    },
 }
 
 #[cfg(test)]
@@ -178,6 +211,20 @@ mod tests {
         let json = serde_json::to_string(&event).unwrap();
         assert!(json.contains("transcriptScrollTo"), "got: {}", json);
         assert!(json.contains("offset"), "got: {}", json);
+    }
+
+    #[test]
+    fn voice_messages_use_camel_case() {
+        let start: ParentMessage =
+            serde_json::from_str(r#"{"op":"voiceStart","path":"/tmp/a.wav","maxSeconds":120}"#)
+                .unwrap();
+        assert!(matches!(start, ParentMessage::VoiceStart { max_seconds: 120, .. }));
+        let done = serde_json::to_string(&TuiEvent::VoiceDone {
+            path: "/tmp/a.wav".to_string(),
+            seconds: 1.5,
+        })
+        .unwrap();
+        assert!(done.contains(r#""kind":"voiceDone""#), "got: {}", done);
     }
 
     #[test]
