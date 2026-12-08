@@ -35,6 +35,7 @@ import { formatUsageText } from '../src/usage.js';
 import { getCliVersion, formatVersionLine } from '../src/version.js';
 import { offerUpdateAtStartup } from '../src/update-check.js';
 import { parseArgs } from '../src/cli-args.js';
+import { runOneShot } from '../src/one-shot.js';
 
 const { auth, chat, models, sessions } = ServerApi;
 
@@ -206,7 +207,11 @@ export async function main(): Promise<void> {
     session: sessionIdentifier,
     listSessions,
     unknownOption,
+    argumentError,
     prompt,
+    printPrompt,
+    model,
+    effort,
   } = parseArgs(process.argv);
 
   if (version) {
@@ -217,8 +222,8 @@ export async function main(): Promise<void> {
     printUsage();
     return;
   }
-  if (unknownOption) {
-    console.error(`Unknown option: ${unknownOption}`);
+  if (unknownOption || argumentError) {
+    console.error(unknownOption ? `Unknown option: ${unknownOption}` : argumentError);
     console.error("Run 'ai --help' to see available commands and options.");
     process.exitCode = 2;
     return;
@@ -240,6 +245,37 @@ export async function main(): Promise<void> {
   }
 
   const rootDir = process.cwd();
+  if (printPrompt !== null) {
+    const config = auth.readCliAuthConfig();
+    if (!config) throw new Error('Not signed in. Run `ai login` on a terminal to sign in.');
+    const interrupt = new AbortController();
+    const onSigint = () => interrupt.abort(130);
+    const onSigterm = () => interrupt.abort(143);
+    process.once('SIGINT', onSigint);
+    process.once('SIGTERM', onSigterm);
+    try {
+      const answer = await runOneShot({
+        config,
+        rootDir,
+        input: printPrompt,
+        autoYes,
+        model,
+        effort,
+        signal: interrupt.signal,
+        onStatus: (message) => console.error(message),
+      });
+      interrupt.signal.throwIfAborted();
+      process.stdout.write(answer.endsWith('\n') ? answer : `${answer}\n`);
+    } catch (error) {
+      if (!interrupt.signal.aborted) throw error;
+      console.error('Turn interrupted.');
+      process.exitCode = interrupt.signal.reason;
+    } finally {
+      process.removeListener('SIGINT', onSigint);
+      process.removeListener('SIGTERM', onSigterm);
+    }
+    return;
+  }
   if (listSessions) {
     const activeServerUrl = auth.readCliAuthConfig()?.serverUrl ?? DEFAULT_THEGITAI_HOST;
     printSessionList(
@@ -372,16 +408,21 @@ export async function main(): Promise<void> {
     return;
   }
 
-  const selectedModelId = models.selectServerModel({
-    requestedModelId: sourceSnapshot?.modelId ?? null,
-    cached: cachedModels,
-    serverModels,
-  });
-  models.updateSelectedModelCache({
-    config: authConfig,
-    selectedModelId,
-    serverModels,
-  });
+  const selectedModelId = model
+    ? models.resolveRunModel(model, serverModels)
+    : models.selectServerModel({
+        requestedModelId: sourceSnapshot?.modelId ?? null,
+        cached: cachedModels,
+        serverModels,
+      });
+  const temporaryModelPreferences = model || effort ? { effort } : undefined;
+  if (!temporaryModelPreferences) {
+    models.updateSelectedModelCache({
+      config: authConfig,
+      selectedModelId,
+      serverModels,
+    });
+  }
 
   const session = createSession({
     rootDir,
@@ -389,7 +430,7 @@ export async function main(): Promise<void> {
     modelId: selectedModelId,
   });
   if (sourceSnapshot) {
-    applySessionSnapshot(session, sourceSnapshot);
+    applySessionSnapshot(session, sourceSnapshot, { modelOverride: selectedModelId });
   }
 
 
@@ -418,6 +459,7 @@ export async function main(): Promise<void> {
       serverSessionClient,
       session,
       initialPrompt,
+      temporaryModelPreferences,
       usageText: async () =>
         formatUsageText(await auth.fetchWhoamiResponse({ config: authConfig })),
     });
@@ -453,5 +495,5 @@ main().catch((error) => {
   } else {
     console.error(chalk.red(`\n✖ Error: ${error.message}\n`));
   }
-  process.exit(1);
+  process.exitCode = 1;
 });

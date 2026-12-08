@@ -163,6 +163,7 @@ pub fn render_sections(
         .iter()
         .map(|section| TuiSection {
             kind: section.kind.clone(),
+            title: section.title.as_ref().map(normalize_line),
             lines: section.lines.iter().map(normalize_line).collect(),
         })
         .collect();
@@ -412,15 +413,13 @@ fn render_section(frame: &mut Frame, section: &TuiSection, area: Rect) {
     }
     let mut paragraph = Paragraph::new(lines);
     if section.kind == "composer" {
-
-
-
-
-        paragraph = paragraph.wrap(Wrap { trim: false }).block(
-            Block::default()
-                .borders(Borders::TOP)
-                .border_style(COMPOSER_BORDER_STYLE),
-        );
+        let mut block = Block::default()
+            .borders(Borders::TOP)
+            .border_style(COMPOSER_BORDER_STYLE);
+        if let Some(title) = &section.title {
+            block = block.title_top(spans_to_line(title).right_aligned());
+        }
+        paragraph = paragraph.wrap(Wrap { trim: false }).block(block);
     }
     Clear.render(area, frame.buffer_mut());
     paragraph.render(area, frame.buffer_mut());
@@ -655,6 +654,7 @@ mod tests {
             linked.bold = true;
             let section = TuiSection {
                 kind: kind.to_string(),
+                title: None,
                 lines: vec![TuiLine {
                     spans: vec![
                         span("wi\u{1b}[31mde\u{1b}[0m界\r\u{8}", false),
@@ -705,6 +705,7 @@ mod tests {
         use ratatui::backend::{Backend, CrosstermBackend};
         let live = TuiSection {
             kind: "live".to_string(),
+            title: None,
             lines: (1..=6)
                 .map(|index| TuiLine {
                     spans: vec![span(
@@ -759,6 +760,7 @@ mod tests {
         let input = "X".repeat(50);
         let composer = TuiSection {
             kind: "composer".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![span("you> ", false), span(&input, false)],
             }],
@@ -794,6 +796,7 @@ mod tests {
     fn live_section_uses_prewrapped_line_count_for_height() {
         let live = TuiSection {
             kind: "live".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![span(&"L".repeat(80), false)],
             }],
@@ -806,12 +809,14 @@ mod tests {
     fn shrinking_live_section_clears_stale_rows() {
         let transcript = TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![span("System ready", false)],
             }],
         };
         let first_live = TuiSection {
             kind: "live".to_string(),
+            title: None,
             lines: vec![
                 TuiLine {
                     spans: vec![span("2026 stale one", false)],
@@ -829,6 +834,7 @@ mod tests {
         };
         let second_live = TuiSection {
             kind: "live".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![span("Working", false)],
             }],
@@ -868,6 +874,7 @@ mod tests {
     fn selection_overlay_only_styles_transcript_cells() {
         let transcript = TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: vec![
                 TuiLine {
                     spans: vec![span("alpha", false)],
@@ -879,6 +886,7 @@ mod tests {
         };
         let composer = TuiSection {
             kind: "composer".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![span("you> draft", false)],
             }],
@@ -917,6 +925,7 @@ mod tests {
         let limit = all.len() - height;
         let window = |offset: usize| TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: all[limit - offset..limit - offset + height]
                 .iter()
                 .map(|text| TuiLine {
@@ -992,6 +1001,7 @@ mod tests {
     fn render_snapshot_tracks_link_span_ranges() {
         let transcript = TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![
                     span("open ", false),
@@ -1040,6 +1050,7 @@ mod tests {
     fn render_snapshot_tracks_composer_rows_for_selection() {
         let composer = TuiSection {
             kind: "composer".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![span("you> draft", false)],
             }],
@@ -1067,6 +1078,7 @@ mod tests {
     fn render_snapshot_tracks_wrapped_composer_rows_for_selection() {
         let composer = TuiSection {
             kind: "composer".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![span("you> ", false), span("alpha beta gamma", false)],
             }],
@@ -1105,6 +1117,7 @@ mod tests {
     fn scrollable_transcript_reserves_right_column_for_scrollbar() {
         let transcript = TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: vec![
                 TuiLine {
                     spans: vec![span("line-one", false)],
@@ -1171,6 +1184,7 @@ mod tests {
     fn scrollbar_hot_style_is_about_ten_percent_darker() {
         let transcript = TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: (0..8)
                 .map(|index| TuiLine {
                     spans: vec![span(&format!("row-{index}"), false)],
@@ -1203,6 +1217,7 @@ mod tests {
     fn composer_top_rule_matches_the_scrollbar_color() {
         let composer = TuiSection {
             kind: "composer".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![span("type here", false)],
             }],
@@ -1248,6 +1263,7 @@ mod tests {
     fn scrollbar_has_no_track_and_fixed_light_gray_thumb() {
         let transcript = TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: (0..20)
                 .map(|index| TuiLine {
                     spans: vec![span(&format!("row-{index}"), false)],
@@ -1303,6 +1319,7 @@ mod tests {
     fn scrollbar_thumb_sits_at_bottom_when_offset_is_zero() {
         let transcript = TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: (0..20)
                 .map(|index| TuiLine {
                     spans: vec![span(&format!("row-{index}"), false)],
@@ -1345,6 +1362,7 @@ mod tests {
     fn scrollbar_thumb_sits_at_top_when_offset_is_limit() {
         let transcript = TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: (0..20)
                 .map(|index| TuiLine {
                     spans: vec![span(&format!("row-{index}"), false)],
@@ -1405,6 +1423,7 @@ mod tests {
     fn non_scrollable_transcript_uses_full_width() {
         let transcript = TuiSection {
             kind: "transcript".to_string(),
+            title: None,
             lines: vec![TuiLine {
                 spans: vec![span("hello", false)],
             }],

@@ -167,14 +167,17 @@ export async function fetchServerModels({
   config,
   fetchImpl = globalThis.fetch,
   budget = {},
+  signal,
 }: {
   config: CliAuthConfig;
   fetchImpl?: typeof fetch;
   budget?: RetryBudget;
+  signal?: AbortSignal;
 }): Promise<ServerModelsResponse> {
   const { timeoutMs = REQUEST_TIMEOUT_MS, ...ladder } = budget;
   return retryTransient(async () => {
     const trace = createTraceContext();
+    const timeout = AbortSignal.timeout(timeoutMs);
     const response = await fetchImpl(
       `${normalizeServerUrl(config.serverUrl)}/v1/models`,
       {
@@ -182,7 +185,7 @@ export async function fetchServerModels({
           authorization: `Bearer ${config.token}`,
           ...trace.headers,
         },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       },
     );
     const data = (await readJsonResponse(response)) as ServerModelsResponse | any;
@@ -204,7 +207,38 @@ export async function fetchServerModels({
       const comparison = sanitizeComparison(data?.comparisons?.[model.id]);
       return comparison ? { ...model, comparison } : model;
     }) };
-  }, ladder);
+  }, { ...ladder, signal });
+}
+
+function modelDisplayName(label: string): string {
+  return label.replace(/\s*\([^)]*\)\s*$/, '');
+}
+
+export function autoOptionLabel(label: string): string {
+  return /^Auto \((.+)\)$/.exec(label)?.[1] ?? label;
+}
+
+export function modelLockMessage(model: Pick<ServerModelInfo, 'label' | 'locked' | 'auto'>): string {
+  const name = model.auto ? model.label : modelDisplayName(model.label);
+  if (model.locked === 'auto-only') {
+    return `Only Auto options run until your plan renews. Pick one of them instead of ${name}.`;
+  }
+  return `${name} needs a Plus or Pro plan.`;
+}
+
+export function resolveRunModel(value: string, serverModels: ServerModelsResponse): number {
+  const name = value.toLowerCase();
+  const matches = /^\d+$/.test(value)
+    ? serverModels.models.filter((model) => model.id === Number(value))
+    : serverModels.models.filter((model) =>
+        model.label.toLowerCase() === name ||
+        (model.auto ? autoOptionLabel(model.label) : modelDisplayName(model.label)).toLowerCase() === name,
+      );
+  if (matches.length > 1) throw new Error(`Model "${value}" matches multiple models. Use its numeric ID.`);
+  const model = matches[0];
+  if (!model) throw new Error(`Unknown model "${value}". Use a public model ID or name from /model.`);
+  if (model.locked) throw new Error(modelLockMessage(model));
+  return model.id;
 }
 
 export function selectServerModel({

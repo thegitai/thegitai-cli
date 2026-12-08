@@ -1,7 +1,7 @@
 {
   "name": "@thegitai/cli",
-  "version": "1.4.2",
-  "description": "TheGitAI is an AI coding agent. It reads and searches your repository, writes and edits files, runs your tests, verifies the change before handing it back, and remembers your corrections between sessions.",
+  "version": "1.12.0",
+  "description": "TheGitAI is an AI coding agent. It reads and searches your repository, writes and edits files, runs your tests, verifies the change before handing it back, uses the apps on your computer, and remembers your corrections between sessions. Talk to it with voice dictation, and customize its keyboard shortcuts in your editor. Run one-shot coding requests from scripts, cron, or CI.",
   "keywords": [
     "agentic-ai",
     "ai-coding-agent",
@@ -12,11 +12,17 @@
     "ai-pair-programming",
     "coding-assistant",
     "ai-memory",
+    "keyboard-shortcuts",
+    "voice-dictation",
+    "speech-to-text",
+    "computer-use",
     "code-assistant",
     "ai",
     "terminal",
     "cli",
-    "developer-tools"
+    "developer-tools",
+    "cli-automation",
+    "headless-cli"
   ],
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://thegit.ai",
@@ -53,11 +59,11 @@
     "@lydell/node-pty-linux-x64": "1.1.0",
     "@lydell/node-pty-win32-arm64": "1.1.0",
     "@lydell/node-pty-win32-x64": "1.1.0",
-    "@thegitai/tui-darwin-arm64": "1.4.2",
-    "@thegitai/tui-darwin-x64": "1.4.2",
-    "@thegitai/tui-linux-arm64": "1.4.2",
-    "@thegitai/tui-linux-x64": "1.4.2",
-    "@thegitai/tui-win32-x64": "1.4.2",
+    "@thegitai/tui-darwin-arm64": "1.12.0",
+    "@thegitai/tui-darwin-x64": "1.12.0",
+    "@thegitai/tui-linux-arm64": "1.12.0",
+    "@thegitai/tui-linux-x64": "1.12.0",
+    "@thegitai/tui-win32-x64": "1.12.0",
     "@vscode/ripgrep": "1.18.0"
   },
   "devDependencies": {

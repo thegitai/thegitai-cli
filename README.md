@@ -5,11 +5,13 @@ runs and tests it, and can use your signed-in Chrome and the apps on your
 computer to check the result. Every edit it makes can be undone without
 touching yours.
 
-[![TheGitAI: AI Coding Agent With Native Computer Control on Linux Wayland/X11 and macOS](https://img.youtube.com/vi/p_-pIIIpNXY/maxresdefault.jpg)](https://youtu.be/p_-pIIIpNXY)
+[![Getting started with TheGitAI Coding Agent](https://img.youtube.com/vi/yRRlzwhzquE/maxresdefault.jpg)](https://youtu.be/yRRlzwhzquE)
 
 This package is the CLI. The same agent is also available as a
 [desktop app](https://thegit.ai/desktop), with the same account and plan.
 
+- **Scripted coding** - run one request from a shell script, cron, or CI with
+  `ai -p`. Capture the final answer and check the exit status.
 - **Your repository and shell** - literal, regex and natural-language code
   search, multi-file edits, shell commands, tests, builds and diagnostics, with
   up to six independent lookups running at once.
@@ -17,20 +19,22 @@ This package is the CLI. The same agent is also available as a
   running in the background while it reproduces a bug and reads the logs.
 - **Your signed-in Chrome** - with the TheGitAI Chrome extension it works in the
   browser you already have open, signed in as you, in its own tab group.
-- **Computer Control** - it uses the apps on your computer on Linux and macOS:
-  in front of you, or on a screen of its own while you keep working.
+- **Computer Control** - it uses the apps on your computer on Linux, macOS and Windows:
+  in front of you, or, on Linux and macOS, on a screen of its own that you can pause and take over while you keep working.
   [Setup guide](https://thegit.ai/docs/computer-control/overview).
 - **Skills** - teach it your team's workflows as `SKILL.md` folders. It uses one
   when a request calls for it, or when you type `/<name>`.
 - **MCP servers** - connect local or remote MCP servers with `ai mcp add`.
 - **Memory and project rules** - it remembers your corrections and preferences
-  between sessions, in files on your computer, and follows your `AGENTS.md` or
-  `CLAUDE.md` on every request.
+  between sessions, in files on your computer, and follows your `AGENTS.md` on
+  every request.
 - **Git and pull requests** - it reads history and diffs, commits on a branch,
   and opens and reviews pull requests with the GitHub CLI.
 - **Beyond source code** - reads PDF, Word and Excel files, edits Word
   documents, looks at screenshots, generates images, and searches and fetches
   the web.
+- **Voice dictation** - run `/voice`, then hold Space and talk. Your words appear in the prompt as you speak, and nothing is sent until you press Enter.
+- **Keyboard shortcuts** - open `/keybindings` to edit the keys for mode switching, image paste, background jobs, notifications, and dictation. Saved changes apply in the current session.
 - **Steering and recovery** - send corrections while it works, switch between
   Default, Bypass all permissions and Plan modes, and undo an edit, a turn or a
   file, or restore a checkpoint.
@@ -62,7 +66,7 @@ your machine, `thegitai` starts the same CLI.
 
 ## Updates
 
-`ai` checks for a newer release each time it starts, and offers to install it
+`ai` checks for a newer release each time an interactive session starts, and offers to install it
 for you. TheGitAI works best on the latest version, and an older CLI may not
 work optimally. **Update now** is already selected, so Enter takes it - the CLI
 installs the update and asks you to start `ai` again, so the whole session runs
@@ -102,11 +106,10 @@ help, a link to the plans page. The refused request is put back in the input
 box so you can switch models and send it again, and it is not saved to the
 session.
 
-Coding sessions require an interactive terminal on stdin and stdout. Piped
-one-shot prompts are not supported. Saved history is local to the repo and can
-always be viewed or resumed from that computer. Continuing it through the
-service requires the TheGitAI account used for that session. Local sessions can
-also be listed while signed out or offline.
+Interactive sessions use a terminal on stdin and stdout. Saved history stays
+local to the repo. Continuing a session through the service requires the
+TheGitAI account used for that session. Local sessions can also be listed while
+signed out or offline.
 
 Signing in opens your browser. The same screen also prints a URL you can open on
 any other device and a box for an authorization code, so SSH and headless
@@ -116,6 +119,31 @@ choose "On another computer" on that page, and paste the code it shows.
 CLI login tokens use a rolling 48-hour inactivity timeout. If one expires during
 any server request, the CLI removes the expired credential and signs you in
 again on the next run.
+
+## Run from a script
+
+Sign in once with `ai login` in a terminal. Run the command from the project
+folder and pass the request as a quoted argument.
+
+```bash
+ai -p "Summarize the last three commits" --yes > summary.md
+ai --print "Run the tests and summarize any failures" --yes --model "GPT-6.2 Sol" --effort balanced
+```
+
+The final answer goes to stdout. Progress and errors go to stderr. A successful
+turn exits with status 0. Invalid arguments, sign-in failures, turn errors,
+and interruptions return a nonzero status. Without `--yes`, the run stops at
+the first shell command, file edit, or other action that requires approval.
+Use `--yes` with requests you trust to run unattended. Tasks that need an answer
+from you require an interactive session.
+
+One-shot runs are ephemeral. Redirect stdout and stderr to keep a record.
+The CLI stops any background jobs it started when the run ends.
+
+`--model` accepts a public numeric ID or model name from `/model`. `--effort`
+accepts `default`, `low`, `balanced`, or `deep`. Both flags apply only to the
+current process, including when you start an interactive session with them.
+[Read the scripting guide](https://thegit.ai/docs/cli/scripting).
 
 ## Models and reasoning effort
 
@@ -317,7 +345,7 @@ files can also be edited in any text editor.
 
 ## Project instructions
 
-TheGitAI follows the `AGENTS.md`, `AGENT.md` or `CLAUDE.md` at your project's
+TheGitAI follows the `AGENTS.md` or `AGENT.md` at your project's
 root on every request, so your project's rules apply without repeating them.
 
 ## Notifications
@@ -371,6 +399,16 @@ readable when the session is resumed. Default, Bypass all permissions, and Plan
 modes all support the form; Bypass all permissions does not choose answers for
 you.
 
+## Progress updates
+
+While it works, the agent posts short updates in the conversation: how it will
+approach the request, then what it found, a change of plan, or a blocker. Under
+each update, the reads and searches it did next fold into one muted line, such
+as `Read 5 files · searched 2 patterns`, and each command it ran is listed as
+`$ npm test`. File edits keep their own diff rows, the latest steps and the
+running command's output still show live above **Working**, and the updates stay
+in the transcript after the answer.
+
 ## Visible to-do list
 
 For larger multi-step tasks, the agent keeps a compact to-do list on screen so
@@ -405,6 +443,19 @@ work against it live, and stop it when the task is done, all in one session.
 - When you end the session, TheGitAI stops its background jobs for you.
 
 Full documentation: <https://thegit.ai/docs>
+
+## Documentation
+
+The manual is in [docs/](docs/README.md) and at [thegit.ai/docs](https://thegit.ai/docs).
+
+- **Get started:** [Introduction](docs/getting-started/introduction.md), [Installation](docs/getting-started/installation.md), [Authentication](docs/getting-started/authentication.md), [Plans and usage](docs/getting-started/plans-and-usage.md)
+- **CLI:** [Overview](docs/cli/overview.md), [Run from a script](docs/cli/scripting.md), [Sessions and modes](docs/basics/sessions-and-modes.md), [Chat commands](docs/basics/chat-commands.md), [Keyboard and mouse](docs/basics/keyboard-and-mouse.md), [Voice dictation](docs/basics/voice-dictation.md), [Saved sessions](docs/sessions/saved-sessions.md), [Prompt history](docs/sessions/prompt-history.md), [CLI reference](docs/reference/cli-reference.md)
+- **Desktop App:** [Overview](docs/desktop/overview.md), [Install](docs/desktop/install-the-desktop-app.md), [Projects and chats](docs/desktop/projects-and-chats.md), [Files and changes](docs/desktop/files-and-changes.md), [MCP and skills](docs/desktop/mcp-and-skills.md), [Memory](docs/desktop/memory.md), [Voice dictation](docs/desktop/voice-dictation.md), [Settings](docs/desktop/settings.md), [Update and remove](docs/desktop/update-and-remove.md)
+- **Browser Control:** [Overview](docs/browser-control/overview.md), [Install the extension](docs/browser-control/install-the-extension.md), [What to ask for](docs/browser-control/what-to-ask-for.md), [Staying in control](docs/browser-control/staying-in-control.md), [Privacy](docs/browser-control/privacy.md), [If it does not connect](docs/browser-control/if-it-does-not-connect.md)
+- **Computer Control:** [Overview](docs/computer-control/overview.md), [Your screen or the background](docs/computer-control/your-screen-or-the-background.md), [Set up on Linux](docs/computer-control/set-up-on-linux.md), [Set up on macOS](docs/computer-control/set-up-on-macos.md), [Set up on Windows](docs/computer-control/set-up-on-windows.md), [If something blocks it](docs/computer-control/if-something-blocks-it.md)
+- **Features:** [What it can do](docs/core-features/what-it-can-do.md), [Models](docs/core-features/models.md), [MCP servers](docs/core-features/mcp-servers.md), [Project instructions](docs/core-features/project-instructions.md), [Skills](docs/core-features/skills.md), [Memory](docs/core-features/memory.md), [Background jobs](docs/core-features/background-jobs.md), [Parallel work and task progress](docs/core-features/parallel-work-and-task-progress.md), [Documents, images and web](docs/core-features/documents-images-and-web.md), [Undo and restore](docs/core-features/undo-and-restore.md)
+- **Safety and privacy:** [Approvals and guardrails](docs/safety/approvals-and-guardrails.md), [Trust and privacy](docs/safety/trust-and-privacy.md)
+- **Help:** [Troubleshooting](docs/reference/troubleshooting.md)
 
 ## About this repository
 

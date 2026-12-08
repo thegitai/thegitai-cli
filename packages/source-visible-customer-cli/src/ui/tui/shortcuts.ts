@@ -1,4 +1,5 @@
 import { agentModeCycleSequence } from '../../agent-mode.js';
+import { shortcutLabel, type ShortcutOverrides } from '../../keyboard-shortcuts.js';
 
 
 
@@ -14,6 +15,7 @@ export interface ShortcutsAvailability {
   queuedMessage?: unknown;
   sudoPrompt?: unknown;
   userInputPrompt?: unknown;
+  voice?: unknown;
 }
 
 
@@ -29,6 +31,7 @@ export function shortcutsPanelAvailable(state: ShortcutsAvailability): boolean {
     !state.sudoPrompt &&
     !state.userInputPrompt &&
     !state.queuedMessage &&
+    !state.voice &&
     !state.input &&
     (state.cursor ?? 0) === 0 &&
     (state.pastedChunks?.length ?? 0) === 0 &&
@@ -49,8 +52,10 @@ export interface ShortcutGroup {
 
 export function buildShortcutGroups(
   platform: NodeJS.Platform = process.platform,
+  shortcuts: ShortcutOverrides = {},
 ): ShortcutGroup[] {
-  const imagePaste = platform === 'win32' ? 'Alt+V' : 'Ctrl+V';
+  const key = (id: Parameters<typeof shortcutLabel>[0]) => shortcutLabel(id, shortcuts, platform);
+  const imagePaste = key('pasteImage');
   const textPaste = platform === 'darwin' ? 'Cmd+V' : 'Ctrl+Shift+V';
   return [
     {
@@ -58,14 +63,16 @@ export function buildShortcutGroups(
       rows: [
         { keys: 'Enter', description: 'Send your message' },
         {
-          keys: 'Shift+Tab',
+          keys: key('cycleMode'),
           description: `Cycle ${agentModeCycleSequence()} (between turns)`,
         },
         { keys: '/', description: 'Slash commands - /help lists them all' },
         { keys: '↑ / ↓', description: 'Earlier prompts' },
         { keys: 'Esc', description: 'Clear the composer' },
         { keys: 'Ctrl+C', description: 'Clear the composer, or quit when empty' },
-        { keys: 'Ctrl+G', description: 'Desktop notifications - toggle on or off' },
+        { keys: key('notifications'), description: 'Desktop notifications - toggle on or off' },
+        { keys: `Hold ${key('pushToTalk')}`, description: 'Dictate into the message, once /voice is on' },
+        { keys: '/keybindings', description: 'Change these shortcuts' },
       ],
     },
     {
@@ -75,7 +82,7 @@ export function buildShortcutGroups(
         { keys: '↑', description: 'Bring a queued message back to edit it' },
         { keys: 'Esc', description: 'Discard the queued message, or cancel the turn' },
         { keys: 'Ctrl+C', description: 'Cancel the turn' },
-        { keys: 'Ctrl+B', description: 'Background jobs' },
+        { keys: key('backgroundJobs'), description: 'Background jobs' },
       ],
     },
     {
@@ -90,10 +97,11 @@ export function buildShortcutGroups(
       title: 'Transcript',
       rows: [
         { keys: 'PageUp / PageDown', description: 'Scroll - the mouse wheel works too' },
+        { keys: 'Ctrl+End', description: 'Back to bottom' },
         { keys: 'Drag', description: 'Select and copy' },
         { keys: 'Double-click', description: 'Copy a word' },
         { keys: 'Triple-click', description: 'Copy a whole row' },
-        { keys: 'Left-click', description: 'Open a link' },
+        { keys: 'Left-click', description: "Open a web link, or copy a file link's path" },
       ],
     },
   ];

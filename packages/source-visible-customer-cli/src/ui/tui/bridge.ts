@@ -77,6 +77,44 @@ function normalizeChildMessage(
       offset: Number(raw.offset ?? 0),
     };
   }
+  if (raw.kind === 'voiceStarted') {
+    return {
+      op: 'event',
+      kind: 'voiceStarted',
+      recorder: String(raw.recorder ?? ''),
+      ...(typeof raw.path === 'string' ? { path: raw.path } : {}),
+    };
+  }
+  if (raw.kind === 'voiceLevel') {
+    return {
+      op: 'event',
+      kind: 'voiceLevel',
+      level: Number(raw.level ?? 0),
+      ...(typeof raw.audio === 'string' ? { audio: raw.audio } : {}),
+      ...(typeof raw.path === 'string' ? { path: raw.path } : {}),
+    };
+  }
+  if (raw.kind === 'voiceDone') {
+    return { op: 'event', kind: 'voiceDone', path: String(raw.path ?? ''), seconds: Number(raw.seconds ?? 0) };
+  }
+  if (raw.kind === 'voiceError') {
+    return {
+      op: 'event',
+      kind: 'voiceError',
+      code: String(raw.code ?? 'failed'),
+      detail: String(raw.detail ?? ''),
+      ...(typeof raw.path === 'string' ? { path: raw.path } : {}),
+    };
+  }
+  if (raw.kind === 'voiceProbe') {
+    return {
+      op: 'event',
+      kind: 'voiceProbe',
+      ok: raw.ok === true,
+      code: String(raw.code ?? ''),
+      detail: String(raw.detail ?? ''),
+    };
+  }
   if (raw.kind !== 'key') {
     return null;
   }
@@ -187,6 +225,10 @@ export interface RatatuiBridge {
   onEvent(handler: (message: TuiChildMessage) => void): void;
   render(frame: TuiFrame): void;
   setTitle(title: string): void;
+  voiceStart(path: string, maxSeconds: number): void;
+  voiceStop(): void;
+  voiceCancel(): void;
+  voiceProbe(): void;
 }
 
 export function createRatatuiBridge(): RatatuiBridge {
@@ -241,6 +283,18 @@ export function createRatatuiBridge(): RatatuiBridge {
 
     setTitle(title: string) {
       writeParent({ op: 'title', text: title });
+    },
+    voiceStart(path: string, maxSeconds: number) {
+      writeParent({ op: 'voiceStart', path, maxSeconds });
+    },
+    voiceStop() {
+      writeParent({ op: 'voiceStop' });
+    },
+    voiceCancel() {
+      writeParent({ op: 'voiceCancel' });
+    },
+    voiceProbe() {
+      writeParent({ op: 'voiceProbe' });
     },
     async close() {
       if (closed) return;

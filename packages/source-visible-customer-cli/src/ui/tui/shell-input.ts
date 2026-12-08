@@ -1,6 +1,7 @@
+import { matchesShortcut } from '../../keyboard-shortcuts.js';
 import { projectModelEffort } from '../../project-model-preferences.js';
 import { cycleReasoningEffort } from '../../reasoning-effort.js';
-import type { TuiChildMessage } from './types.js';
+import type { TuiChildMessage, TuiKeyEvent } from './types.js';
 import { shortcutsPanelAvailable } from './shortcuts.js';
 import { moveComposerCursorVertically } from './composer-layout.js';
 import { readClipboardImage, readClipboardText } from '../../core/clipboard.js';
@@ -41,21 +42,6 @@ import {
 
 const APPROVAL_PREVIEW_PAGE_ROWS = 3;
 
-function isClipboardImagePasteKey(key: {
-  ctrl: boolean;
-  shift: boolean;
-  meta: boolean;
-  input: string;
-}): boolean {
-  if (process.platform === 'win32') {
-    return (
-      (key.ctrl || key.meta) &&
-      key.input.toLowerCase() === 'v' &&
-      !key.shift
-    );
-  }
-  return key.ctrl && key.input === 'v' && !key.shift && !key.meta;
-}
 type SudoPasswordInput =
   | { kind: 'backspace' }
   | { kind: 'cancel' }
@@ -96,6 +82,7 @@ export interface ShellInputHandlers {
   onSelectModel: () => Promise<void>;
   onOpenJobsPicker: () => void;
   onToggleNotifications?: () => void;
+  onVoiceKey?: (key: TuiKeyEvent) => boolean;
   onJobsPickerOutput: () => Promise<void>;
   onJobsPickerKill: () => Promise<void>;
   onSudoPasswordInput: (event: SudoPasswordInput) => void;
@@ -421,6 +408,7 @@ export function handleShellKeyEvent(
   if (event.kind !== 'key') return;
 
   const key = event;
+  if (handlers.onVoiceKey?.(key)) return;
   const state = store.getState();
   const commandPaletteActive = shouldShowCommandPalette(state);
   const commandSuggestions = commandPaletteActive
@@ -468,6 +456,11 @@ export function handleShellKeyEvent(
       return;
     }
     handlers.onRequestExit();
+    return;
+  }
+
+  if (key.ctrl && key.end && state.transcriptScrollOffset > 0) {
+    scrollTranscriptTo(store, handlers, 0);
     return;
   }
 
@@ -587,7 +580,7 @@ export function handleShellKeyEvent(
 
 
 
-    if (key.escape || (key.ctrl && key.input === 'b' && !key.meta && !key.shift)) {
+    if (key.escape || matchesShortcut('backgroundJobs', key, state.shortcuts)) {
       handlers.onLiveFrameShapeChange();
       store.update((current) => ({
         ...current,
@@ -761,7 +754,7 @@ export function handleShellKeyEvent(
 
 
 
-  if (key.ctrl && key.input === 'b' && !key.meta && !key.shift) {
+  if (matchesShortcut('backgroundJobs', key, state.shortcuts)) {
     if ((state.backgroundJobs ?? []).length > 0) {
       handlers.onOpenJobsPicker();
     }
@@ -771,7 +764,7 @@ export function handleShellKeyEvent(
 
 
 
-  if (key.ctrl && key.input === 'g' && !key.meta && !key.shift) {
+  if (matchesShortcut('notifications', key, state.shortcuts)) {
     handlers.onToggleNotifications?.();
     return;
   }
@@ -814,14 +807,16 @@ export function handleShellKeyEvent(
     return;
   }
 
-  if (key.tab && key.shift) {
-
-
+  if (matchesShortcut('cycleMode', key, state.shortcuts)) {
     if (state.busy) {
       handlers.onAgentModeChangeBlocked?.();
       return;
     }
     handlers.onCycleAgentMode();
+    return;
+  }
+
+  if (key.tab && key.shift) {
     return;
   }
 
@@ -844,7 +839,7 @@ export function handleShellKeyEvent(
 
 
 
-    if (!key.upArrow && !isClipboardImagePasteKey(key)) {
+    if (!key.upArrow && !matchesShortcut('pasteImage', key, state.shortcuts)) {
       return;
     }
   }
@@ -1017,7 +1012,7 @@ export function handleShellKeyEvent(
     return;
   }
 
-  if (isClipboardImagePasteKey(key)) {
+  if (matchesShortcut('pasteImage', key, state.shortcuts)) {
     const current = store.getState();
 
 

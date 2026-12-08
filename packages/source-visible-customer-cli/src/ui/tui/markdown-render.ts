@@ -17,6 +17,7 @@ export type TranscriptKind =
   | 'error'
   | 'system'
   | 'tool'
+  | 'update'
   | 'user';
 
 interface MarkdownTableModel {
@@ -49,7 +50,7 @@ interface FormattedLine {
 }
 
 interface InlineSegment {
-  kind: 'bold' | 'code' | 'link' | 'text';
+  kind: 'bold' | 'code' | 'link' | 'fileLink' | 'text';
   text: string;
   url?: string;
 }
@@ -74,10 +75,16 @@ function parseInlineSegments(text: string): InlineSegment[] {
       const labelEnd = source.indexOf('](', cursor + 1);
       const urlEnd = labelEnd === -1 ? -1 : source.indexOf(')', labelEnd + 2);
       if (labelEnd > cursor + 1 && urlEnd > labelEnd + 2) {
-        const url = normalizeLinkUrl(source.slice(labelEnd + 2, urlEnd));
-        if (url) {
+        const target = source.slice(labelEnd + 2, urlEnd);
+        const url = normalizeLinkUrl(target);
+        const file = url ? null : normalizeFileLinkTarget(target);
+        if (url || file) {
           const label = source.slice(cursor + 1, labelEnd);
-          segments.push({ kind: 'link', text: label || url, url });
+          segments.push(
+            url
+              ? { kind: 'link', text: label || url, url }
+              : { kind: 'fileLink', text: label || file!, url: file! },
+          );
           cursor = urlEnd + 1;
           continue;
         }
@@ -126,6 +133,18 @@ function normalizeLinkUrl(value: string): string | null {
   }
 }
 
+export function normalizeFileLinkTarget(value: string): string | null {
+  let target = String(value ?? '').trim();
+  const bracketed = target.startsWith('<') && target.endsWith('>');
+  if (bracketed) target = target.slice(1, -1).trim();
+  if (!target || (!bracketed && /\s/.test(target))) return null;
+  if (/^file:/i.test(target)) return target;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(target) && !/^[a-z]:[\\/]/i.test(target)) return null;
+  if (target.startsWith('#')) return null;
+  if (!/[\\/.~]/.test(target)) return null;
+  return target;
+}
+
 function isEscapedMarkdownPipe(source: string, pipeIndex: number): boolean {
   let slashCount = 0;
   for (let index = pipeIndex - 1; index >= 0 && source[index] === '\\'; index--) {
@@ -172,7 +191,9 @@ function isMarkdownTableSeparator(line: string): boolean {
 
 function stripInlineFormattingForWidth(text: string): string {
   return String(text ?? '')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label: string, target: string) =>
+      normalizeLinkUrl(target) || normalizeFileLinkTarget(target) ? label : match,
+    )
     .replace(/`([^`]*)`/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1');
 }
@@ -336,6 +357,9 @@ function segmentStyle(
   if (segment.kind === 'link') {
     return { color: 'cyan', underline: true, linkUrl: segment.url };
   }
+  if (segment.kind === 'fileLink') {
+    return { color: bodyColor, underline: true, linkUrl: segment.url };
+  }
   return { color: bodyColor };
 }
 
@@ -372,6 +396,10 @@ function wrapInlineToLines(
       const limit =
         safeWidth - (rows.length === 1 && indent ? displayWidth(prefix) : 0);
       const room = limit - rowWidth;
+      if (rowWidth === 0 && rows.length > 1 && /^\s+$/.test(remaining)) {
+        remaining = '';
+        break;
+      }
       if (room <= 0) {
         startRow();
         current = rows[rows.length - 1]!;
@@ -482,6 +510,8 @@ function getEntryColor(kind: TranscriptKind): string {
       return 'yellow';
     case 'tool':
       return 'blue';
+    case 'update':
+      return 'green';
     case 'user':
       return 'cyan';
   }

@@ -373,6 +373,7 @@ export async function executeLocalToolCall(
       agentMode: session.agentMode,
       grants: session.grants,
       requestPermission: session.requestPermission,
+      explainCommand: session.explainCommand ?? null,
       requestSudoPassword: session.requestSudoPassword,
       requestUserInput: session.requestUserInput
         ? (request: { questions: UserInputQuestion[] }) =>

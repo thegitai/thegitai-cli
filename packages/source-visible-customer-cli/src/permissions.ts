@@ -55,6 +55,7 @@ export interface PermissionRequest {
   origin?: string;
 
   alwaysAsk?: boolean;
+  reason?: Promise<string | null>;
 }
 
 export type PermissionRequester = (
@@ -65,6 +66,7 @@ export interface PermissionContext {
   autoYes: boolean;
   grants?: SessionGrants;
   requestPermission?: PermissionRequester | null;
+  explainCommand?: ((command: string) => Promise<string | null>) | null;
 }
 
 export function createSessionGrants(): SessionGrants {
@@ -495,7 +497,12 @@ export async function ensurePermission(
     request.command,
     request.origin,
   );
-  const decision = await context.requestPermission({ ...request, options });
+  const explained = request.bucket === 'run' ? (request.command ?? request.body) : '';
+  const explain = context.explainCommand;
+  const reason = explained && explain
+    ? Promise.resolve().then(() => explain(explained)).catch(() => null)
+    : undefined;
+  const decision = await context.requestPermission({ ...request, options, ...(reason ? { reason } : {}) });
   if (decision.kind === 'deny') {
     return declinedResponse(request.bucket, toolName, extra, denialNote(decision));
   }

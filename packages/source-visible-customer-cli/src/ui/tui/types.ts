@@ -16,6 +16,7 @@ export interface TuiLine {
 export interface TuiSection {
   kind: 'transcript' | 'live' | 'busyFooter' | 'composer' | 'overlay';
   lines: TuiLine[];
+  title?: TuiLine;
 }
 
 export interface TuiFrame {
@@ -62,4 +63,9 @@ export type TuiChildMessage =
   | { op: 'event'; kind: 'contextMenu' }
   | { op: 'event'; kind: 'transcriptScroll'; deltaLines: number }
   | { op: 'event'; kind: 'transcriptScrollTo'; offset: number }
+  | { op: 'event'; kind: 'voiceStarted'; recorder: string; path?: string }
+  | { op: 'event'; kind: 'voiceLevel'; level: number; audio?: string; path?: string }
+  | { op: 'event'; kind: 'voiceDone'; path: string; seconds: number }
+  | { op: 'event'; kind: 'voiceError'; code: string; detail: string; path?: string }
+  | { op: 'event'; kind: 'voiceProbe'; ok: boolean; code: string; detail: string }
   | { op: 'closed' };
