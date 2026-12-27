@@ -1,6 +1,6 @@
 # Plans and usage
 
-Also at [thegit.ai/docs/getting-started/plans-and-usage](https://thegit.ai/docs/getting-started/plans-and-usage)
+Also on the website: [Plans and usage](https://thegit.ai/docs/getting-started/plans-and-usage)
 
 Every paid plan includes every model and the full agent workflow in the CLI and the desktop app.
 

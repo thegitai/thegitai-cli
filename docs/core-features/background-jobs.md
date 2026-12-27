@@ -1,6 +1,6 @@
 # Background Jobs
 
-Also at [thegit.ai/docs/core-features/background-jobs](https://thegit.ai/docs/core-features/background-jobs)
+Also on the website: [Background Jobs](https://thegit.ai/docs/core-features/background-jobs)
 
 Some commands are meant to keep running - a dev server, a file watcher, a
 `build --watch`, a local API. TheGitAI runs these as **background jobs**, so the

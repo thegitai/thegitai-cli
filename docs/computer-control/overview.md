@@ -1,6 +1,6 @@
 # Computer Use on Linux, macOS and Windows
 
-Also at [thegit.ai/docs/computer-control/overview](https://thegit.ai/docs/computer-control/overview)
+Also on the website: [Computer Use on Linux, macOS and Windows](https://thegit.ai/docs/computer-control/overview)
 
 [![TheGitAI Computer Control](https://img.youtube.com/vi/2K3klt4DNYc/maxresdefault.jpg)](https://youtu.be/2K3klt4DNYc)
 

@@ -1,6 +1,6 @@
 # Memory
 
-Also at [thegit.ai/docs/desktop/memory](https://thegit.ai/docs/desktop/memory)
+Also on the website: [Memory](https://thegit.ai/docs/desktop/memory)
 
 Open **Settings** and choose **Memory** to see the topics TheGitAI has saved, with when each was updated. Click a topic to edit its whole file, or delete it, or switch memory off. Your topics are kept while it is off.
 

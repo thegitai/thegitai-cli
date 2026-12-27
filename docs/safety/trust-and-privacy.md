@@ -1,6 +1,6 @@
 # Trust & Privacy
 
-Also at [thegit.ai/docs/safety/trust-and-privacy](https://thegit.ai/docs/safety/trust-and-privacy)
+Also on the website: [Trust & Privacy](https://thegit.ai/docs/safety/trust-and-privacy)
 
 The TheGitAI CLI is **source-visible** so you can inspect it and verify how it
 behaves on your machine.

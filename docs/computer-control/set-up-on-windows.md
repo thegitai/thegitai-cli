@@ -1,6 +1,6 @@
 # Set Up Computer Control on Windows
 
-Also at [thegit.ai/docs/computer-control/set-up-on-windows](https://thegit.ai/docs/computer-control/set-up-on-windows)
+Also on the website: [Set Up Computer Control on Windows](https://thegit.ai/docs/computer-control/set-up-on-windows)
 
 Run this in PowerShell:
 

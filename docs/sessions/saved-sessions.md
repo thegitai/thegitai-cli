@@ -1,6 +1,6 @@
 # Saved Sessions
 
-Also at [thegit.ai/docs/sessions/saved-sessions](https://thegit.ai/docs/sessions/saved-sessions)
+Also on the website: [Saved Sessions](https://thegit.ai/docs/sessions/saved-sessions)
 
 TheGitAI saves your sessions locally so you can pick up exactly where you left
 off. Saved sessions are **scoped to the repo** you were working in. Their local

@@ -1,6 +1,6 @@
 # Files and changes
 
-Also at [thegit.ai/docs/desktop/files-and-changes](https://thegit.ai/docs/desktop/files-and-changes)
+Also on the website: [Files and changes](https://thegit.ai/docs/desktop/files-and-changes)
 
 Click **IDE** on the right edge of the window to browse the open project and inspect files alongside the conversation. Click **Changes** below it to review the changes in the project. The badge counts changed files. Click the highlighted button again to hide the IDE, or press Ctrl+E (Cmd+E on Mac) to show or hide it.
 

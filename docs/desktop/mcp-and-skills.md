@@ -1,6 +1,6 @@
 # MCP and skills
 
-Also at [thegit.ai/docs/desktop/mcp-and-skills](https://thegit.ai/docs/desktop/mcp-and-skills)
+Also on the website: [MCP and skills](https://thegit.ai/docs/desktop/mcp-and-skills)
 
 Open **Settings** in the desktop app to add MCP servers and skills. The desktop app and CLI share their MCP and skill configuration on the same computer.
 

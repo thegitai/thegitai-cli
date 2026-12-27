@@ -1,6 +1,6 @@
 # TheGitAI documentation
 
-Also at [thegit.ai/docs](https://thegit.ai/docs)
+Also on the website: [TheGitAI documentation](https://thegit.ai/docs)
 
 ## Get started
 

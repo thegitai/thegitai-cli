@@ -1,6 +1,6 @@
 # Voice dictation in TheGitAI Desktop
 
-Also at [thegit.ai/docs/desktop/voice-dictation](https://thegit.ai/docs/desktop/voice-dictation)
+Also on the website: [Voice dictation in TheGitAI Desktop](https://thegit.ai/docs/desktop/voice-dictation)
 
 Click the **mic** next to **Send** and start talking. Your words appear in the message box as you speak.
 

@@ -1,6 +1,6 @@
 # CLI Reference
 
-Also at [thegit.ai/docs/reference/cli-reference](https://thegit.ai/docs/reference/cli-reference)
+Also on the website: [CLI Reference](https://thegit.ai/docs/reference/cli-reference)
 
 A complete reference for the `ai` command.
 

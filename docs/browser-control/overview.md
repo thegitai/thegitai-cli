@@ -1,6 +1,6 @@
 # Let an AI Agent Control Your Browser
 
-Also at [thegit.ai/docs/browser-control/overview](https://thegit.ai/docs/browser-control/overview)
+Also on the website: [Let an AI Agent Control Your Browser](https://thegit.ai/docs/browser-control/overview)
 
 [![TheGitAI Browser Control](https://img.youtube.com/vi/yFbGC5r9WbY/maxresdefault.jpg)](https://youtu.be/yFbGC5r9WbY)
 

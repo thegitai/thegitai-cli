@@ -1,6 +1,6 @@
 # If Something Blocks Computer Control
 
-Also at [thegit.ai/docs/computer-control/if-something-blocks-it](https://thegit.ai/docs/computer-control/if-something-blocks-it)
+Also on the website: [If Something Blocks Computer Control](https://thegit.ai/docs/computer-control/if-something-blocks-it)
 
 TheGitAI stops and tells you exactly what to do. You do not need to work it out yourself.
 

@@ -1,6 +1,6 @@
 # Set Up Computer Control on macOS
 
-Also at [thegit.ai/docs/computer-control/set-up-on-macos](https://thegit.ai/docs/computer-control/set-up-on-macos)
+Also on the website: [Set Up Computer Control on macOS](https://thegit.ai/docs/computer-control/set-up-on-macos)
 
 Run this in Terminal:
 

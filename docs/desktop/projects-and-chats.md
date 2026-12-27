@@ -1,6 +1,6 @@
 # Projects and chats
 
-Also at [thegit.ai/docs/desktop/projects-and-chats](https://thegit.ai/docs/desktop/projects-and-chats)
+Also on the website: [Projects and chats](https://thegit.ai/docs/desktop/projects-and-chats)
 
 Choose **Open project** and select a folder. The project appears in the sidebar, with its conversations underneath. Choose **New chat** to start a conversation in the selected project.
 

@@ -1,6 +1,6 @@
 # Your Screen or the Background
 
-Also at [thegit.ai/docs/computer-control/your-screen-or-the-background](https://thegit.ai/docs/computer-control/your-screen-or-the-background)
+Also on the website: [Your Screen or the Background](https://thegit.ai/docs/computer-control/your-screen-or-the-background)
 
 ## Where it works
 

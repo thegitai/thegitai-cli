@@ -1,6 +1,6 @@
 # Keyboard & Mouse
 
-Also at [thegit.ai/docs/basics/keyboard-and-mouse](https://thegit.ai/docs/basics/keyboard-and-mouse)
+Also on the website: [Keyboard & Mouse](https://thegit.ai/docs/basics/keyboard-and-mouse)
 
 The terminal UI (TUI) supports a handful of keyboard and mouse interactions to
 make working in the transcript feel natural.

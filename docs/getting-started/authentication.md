@@ -1,6 +1,6 @@
 # Authentication
 
-Also at [thegit.ai/docs/getting-started/authentication](https://thegit.ai/docs/getting-started/authentication)
+Also on the website: [Authentication](https://thegit.ai/docs/getting-started/authentication)
 
 TheGitAI authenticates through the website. Website and CLI login tokens expire
 after 48 hours without an authenticated request. Active use extends that rolling

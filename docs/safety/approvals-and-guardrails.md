@@ -1,6 +1,6 @@
 # Approvals & Guardrails
 
-Also at [thegit.ai/docs/safety/approvals-and-guardrails](https://thegit.ai/docs/safety/approvals-and-guardrails)
+Also on the website: [Approvals & Guardrails](https://thegit.ai/docs/safety/approvals-and-guardrails)
 
 Default mode asks before file edits, shell commands, browser actions and MCP
 tool calls. Bypass mode approves those actions automatically, except that

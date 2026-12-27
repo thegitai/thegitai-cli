@@ -1,6 +1,6 @@
 # Models
 
-Also at [thegit.ai/docs/core-features/models](https://thegit.ai/docs/core-features/models)
+Also on the website: [Models](https://thegit.ai/docs/core-features/models)
 
 The model picker is a curated frontier coding shortlist spanning models from
 OpenAI, Anthropic, Google, xAI, DeepSeek, Moonshot AI, Z.ai, MiniMax, and

@@ -1,6 +1,6 @@
 # Settings
 
-Also at [thegit.ai/docs/desktop/settings](https://thegit.ai/docs/desktop/settings)
+Also on the website: [Settings](https://thegit.ai/docs/desktop/settings)
 
 Open **Settings** in the desktop app to see and change:
 

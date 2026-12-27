@@ -1,6 +1,6 @@
 # Memory
 
-Also at [thegit.ai/docs/core-features/memory](https://thegit.ai/docs/core-features/memory)
+Also on the website: [Memory](https://thegit.ai/docs/core-features/memory)
 
 TheGitAI remembers what matters between sessions: a correction you made, a lasting preference, a decision the code does not show. You do not have to ask, and you can also say "remember this". When it saves something, a short "Memory updated" line appears under its reply.
 

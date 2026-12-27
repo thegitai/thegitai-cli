@@ -1,6 +1,6 @@
 # Parallel Work & Task Progress
 
-Also at [thegit.ai/docs/core-features/parallel-work-and-task-progress](https://thegit.ai/docs/core-features/parallel-work-and-task-progress)
+Also on the website: [Parallel Work & Task Progress](https://thegit.ai/docs/core-features/parallel-work-and-task-progress)
 
 TheGitAI can move several safe parts of a task forward without hiding what it is
 doing. Parallel tool execution shortens research rounds, progress updates and the

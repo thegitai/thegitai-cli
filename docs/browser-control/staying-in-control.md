@@ -1,6 +1,6 @@
 # Staying in Control of the Browser
 
-Also at [thegit.ai/docs/browser-control/staying-in-control](https://thegit.ai/docs/browser-control/staying-in-control)
+Also on the website: [Staying in Control of the Browser](https://thegit.ai/docs/browser-control/staying-in-control)
 
 | Boundary | How it works |
 |---|---|

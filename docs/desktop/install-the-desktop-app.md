@@ -1,6 +1,6 @@
 # Install the Desktop App
 
-Also at [thegit.ai/docs/desktop/install-the-desktop-app](https://thegit.ai/docs/desktop/install-the-desktop-app)
+Also on the website: [Install the Desktop App](https://thegit.ai/docs/desktop/install-the-desktop-app)
 
 See the [desktop overview](overview.md) for a video and a tour of the app.
 

@@ -1,6 +1,6 @@
 # Chat Commands
 
-Also at [thegit.ai/docs/basics/chat-commands](https://thegit.ai/docs/basics/chat-commands)
+Also on the website: [Chat Commands](https://thegit.ai/docs/basics/chat-commands)
 
 Inside a session, type a slash command to control the conversation or your
 account. Slash commands are handled locally and are not sent to the model as

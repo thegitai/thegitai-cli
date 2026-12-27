@@ -1,6 +1,6 @@
 # Sessions & Modes
 
-Also at [thegit.ai/docs/basics/sessions-and-modes](https://thegit.ai/docs/basics/sessions-and-modes)
+Also on the website: [Sessions & Modes](https://thegit.ai/docs/basics/sessions-and-modes)
 
 ## Start a session
 

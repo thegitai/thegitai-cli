@@ -1,6 +1,6 @@
 # AI UI Testing for Web and Desktop Apps
 
-Also at [thegit.ai/docs/core-features/ui-testing](https://thegit.ai/docs/core-features/ui-testing)
+Also on the website: [AI UI Testing for Web and Desktop Apps](https://thegit.ai/docs/core-features/ui-testing)
 
 TheGitAI can test your interface the way a person does. It starts your app, clicks through it, looks at the result, and fixes the code in the same chat.
 

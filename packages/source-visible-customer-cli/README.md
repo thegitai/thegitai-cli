@@ -1,12 +1,12 @@
 # TheGitAI - AI coding agent
 
-TheGitAI is an AI coding agent that finishes the job: it changes your code,
-runs and tests it, and can use your signed-in Chrome and the apps on your
-computer to check the result. Every edit it makes can be undone without
-touching yours.
+[TheGitAI](https://thegit.ai) is an AI coding agent with computer use on Linux,
+macOS and Windows. It finishes the job: it changes your code, runs and tests it,
+and can use your signed-in Chrome and the apps on your computer to check the
+result. Every edit it makes can be undone without touching yours.
 
 This package is the CLI. The same agent is also available as a
-[desktop app](https://thegit.ai/desktop), with the same account and plan.
+[TheGitAI desktop app](https://thegit.ai/desktop), with the same account and plan.
 
 - **Scripted coding** - run one request from a shell script, cron, or CI with
   `ai -p`. Capture the final answer and check the exit status.
@@ -19,9 +19,13 @@ This package is the CLI. The same agent is also available as a
   running in the background while it reproduces a bug and reads the logs.
 - **Your signed-in Chrome** - with the TheGitAI Chrome extension it works in the
   browser you already have open, signed in as you, in its own tab group.
-- **Computer Control** - it uses the apps on your computer on Linux, macOS and Windows:
-  in front of you, or, on Linux and macOS, on a screen of its own that you can pause and take over while you keep working.
-  [Setup guide](https://thegit.ai/docs/computer-control/overview).
+- **Computer use (Computer Control)** - it opens, clicks and types in the apps on
+  your computer on Linux (Wayland and X11), macOS and Windows: in front of you, or,
+  on Linux and macOS, on a screen of its own that you can pause and take over while
+  you keep working. Set up computer use on
+  [Linux](https://thegit.ai/docs/computer-control/set-up-on-linux),
+  [macOS](https://thegit.ai/docs/computer-control/set-up-on-macos) or
+  [Windows](https://thegit.ai/docs/computer-control/set-up-on-windows).
 - **Skills** - teach it your team's workflows as `SKILL.md` folders. It uses one
   when a request calls for it, or when you type `/<name>`.
 - **MCP servers** - connect local or remote MCP servers with `ai mcp add`.
@@ -45,15 +49,13 @@ This package is the CLI. The same agent is also available as a
   or Auto to pick one for each task. Switch mid-session without losing the
   conversation. No provider API keys to manage.
 
-Documentation: https://thegit.ai/docs
-
-Models: https://thegit.ai/models
-
-Full manual for AI tools: https://thegit.ai/llms-full.txt
+More: [TheGitAI documentation](https://thegit.ai/docs),
+[AI models in TheGitAI](https://thegit.ai/models),
+[full manual for AI tools](https://thegit.ai/llms-full.txt)
 
 Demos: [Desktop app](https://youtu.be/hQ-K_VFlMrM),
 [Browser Control](https://youtu.be/yFbGC5r9WbY),
-[Computer Control](https://youtu.be/2K3klt4DNYc)
+[Computer use on Linux](https://youtu.be/2K3klt4DNYc)
 
 ## Install
 
@@ -462,7 +464,7 @@ work against it live, and stop it when the task is done, all in one session.
   you and continue automatically once the job finishes on its own.
 - When you end the session, TheGitAI stops its background jobs for you.
 
-Full documentation: <https://thegit.ai/docs>
+Read the full [TheGitAI documentation](https://thegit.ai/docs).
 
 ## License
 

@@ -1,6 +1,6 @@
 # Prompt History
 
-Also at [thegit.ai/docs/sessions/prompt-history](https://thegit.ai/docs/sessions/prompt-history)
+Also on the website: [Prompt History](https://thegit.ai/docs/sessions/prompt-history)
 
 Prompt history lets you recall things you've typed before with the up and down
 arrows. It is **separate** from saved sessions.

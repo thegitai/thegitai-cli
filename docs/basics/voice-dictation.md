@@ -1,6 +1,6 @@
 # Voice dictation
 
-Also at [thegit.ai/docs/basics/voice-dictation](https://thegit.ai/docs/basics/voice-dictation)
+Also on the website: [Voice dictation](https://thegit.ai/docs/basics/voice-dictation)
 
 Talk to TheGitAI instead of typing. Your words appear in the message box as you speak, and nothing is sent until you press **Enter**.
 

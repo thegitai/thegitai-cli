@@ -1,6 +1,6 @@
 # Install the Chrome Extension
 
-Also at [thegit.ai/docs/browser-control/install-the-extension](https://thegit.ai/docs/browser-control/install-the-extension)
+Also on the website: [Install the Chrome Extension](https://thegit.ai/docs/browser-control/install-the-extension)
 
 Two halves, and both are required. The extension does nothing on its own.
 

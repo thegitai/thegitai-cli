@@ -1,6 +1,6 @@
 # The desktop app
 
-Also at [thegit.ai/docs/desktop/overview](https://thegit.ai/docs/desktop/overview)
+Also on the website: [The desktop app](https://thegit.ai/docs/desktop/overview)
 
 The same AI coding agent as the CLI, with the same account and plan, in its own window.
 

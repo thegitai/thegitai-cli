@@ -1,6 +1,6 @@
 # What to Ask Browser Control For
 
-Also at [thegit.ai/docs/browser-control/what-to-ask-for](https://thegit.ai/docs/browser-control/what-to-ask-for)
+Also on the website: [What to Ask Browser Control For](https://thegit.ai/docs/browser-control/what-to-ask-for)
 
 - **Work a console owns.** Deploy a model, provision a resource, or change a
   setting through a cloud provider's portal, when the UI is the interface and

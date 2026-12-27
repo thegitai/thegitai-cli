@@ -1,6 +1,6 @@
 # Documents, Images & Web
 
-Also at [thegit.ai/docs/core-features/documents-images-and-web](https://thegit.ai/docs/core-features/documents-images-and-web)
+Also on the website: [Documents, Images & Web](https://thegit.ai/docs/core-features/documents-images-and-web)
 
 TheGitAI can bring specifications, spreadsheets, screenshots, diagrams, and
 current public information into the same session as your source code.

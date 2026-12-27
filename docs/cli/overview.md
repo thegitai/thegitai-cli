@@ -1,6 +1,6 @@
 # The CLI
 
-Also at [thegit.ai/docs/cli/overview](https://thegit.ai/docs/cli/overview)
+Also on the website: [The CLI](https://thegit.ai/docs/cli/overview)
 
 TheGitAI works from the command line next to any editor, on macOS, Linux and Windows. It is the same agent as the [desktop app](../desktop/overview.md), with the same account and plan.
 

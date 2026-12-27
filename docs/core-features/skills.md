@@ -1,6 +1,6 @@
 # Skills
 
-Also at [thegit.ai/docs/core-features/skills](https://thegit.ai/docs/core-features/skills)
+Also on the website: [Skills](https://thegit.ai/docs/core-features/skills)
 
 A skill teaches TheGitAI a repeatable workflow: release notes in your format, a
 deploy checklist, filling a PDF form with a script. It is a folder with a

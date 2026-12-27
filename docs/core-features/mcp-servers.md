@@ -1,6 +1,6 @@
 # MCP Servers
 
-Also at [thegit.ai/docs/core-features/mcp-servers](https://thegit.ai/docs/core-features/mcp-servers)
+Also on the website: [MCP Servers](https://thegit.ai/docs/core-features/mcp-servers)
 
 Connect external tools with the Model Context Protocol (MCP). TheGitAI supports
 local **stdio** servers and remote **Streamable HTTP** servers through the
