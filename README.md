@@ -65,8 +65,9 @@ Demos: [Desktop app](https://youtu.be/hQ-K_VFlMrM),
 npm i -g @thegitai/cli
 ```
 
-Runs on macOS, Linux and Windows. Supports Node.js 22 and newer. Node.js 24 is
-recommended.
+Runs on macOS, Linux and Windows. You need
+[Node.js 22 or newer](https://nodejs.org/en/download), which includes `npm`.
+Node.js 24 is recommended.
 
 This installs the `ai` command. If `ai` is already taken by another command on
 your machine, `thegitai` starts the same CLI.
@@ -139,7 +140,7 @@ again on the next run.
 ## Run from a script
 
 Sign in once with `ai login` in a terminal. Run the command from the project
-folder and pass the request as a quoted argument.
+folder and pass the request as a quoted argument. For example:
 
 ```bash
 ai -p "Summarize the last three commits" --yes > summary.md
@@ -215,15 +216,23 @@ rather than sending it on top of a turn whose outcome is unknown.
 
 Connect external tools with the Model Context Protocol (MCP). TheGitAI supports
 local **stdio** servers and remote **Streamable HTTP** servers through the
-official MCP SDK. Setup uses familiar `mcp` commands:
+official MCP SDK.
+
+**MCP servers are optional.** TheGitAI works without any. Add one only if you want
+to connect a tool or service you already use.
+
+The commands below are examples. They use two public servers, Context7 (library
+documentation) and Playwright (a separate test browser), to show how it works. You
+don't need either one. Put your own server's name and address in their place:
 
 ```bash
-# Remote documentation tools
+# Example: add a remote server
 ai mcp add --transport http context7 https://mcp.context7.com/mcp
 
-# Local browser tools in a separate, temporary browser profile
+# Example: add a local server
 ai mcp add playwright -- npx -y @playwright/mcp@latest --headless --isolated
 
+# See, check, turn off, turn on or remove a server you added
 ai mcp list
 ai mcp get context7
 ai mcp disable playwright
@@ -241,11 +250,12 @@ changes apply on the next turn or `/mcp`; they do not change an in-flight turn.
 `ai mcp list` shows configuration without starting servers. `get` shows metadata
 without printing URLs, arguments, or credential values.
 
-For authentication, use headers or explicitly pass environment variables:
+If your server needs a key or a sign-in token, use headers or explicitly pass
+environment variables. For example:
 
 ```bash
-# Set CONTEXT7_API_KEY in your environment first. Single quotes keep the
-# placeholder in the config instead of saving the secret itself.
+# Example: a server that needs an API key. Set the key in your environment first.
+# Single quotes keep the placeholder in the config instead of saving the key itself.
 ai mcp add --transport http docs https://mcp.context7.com/mcp \
   --header 'Authorization: Bearer ${CONTEXT7_API_KEY}'
 
@@ -260,7 +270,7 @@ Missing variables produce a visible connection error. Local servers inherit a
 small standard environment (such as PATH and HOME); explicitly pass service
 credentials with `--env`. A local server starts in the current repository.
 
-To reuse a server's JSON setup instructions:
+If a server's own instructions give you JSON, you can paste it. For example:
 
 ```bash
 ai mcp add-json docs '{"type":"http","url":"https://mcp.context7.com/mcp"}'
@@ -308,15 +318,16 @@ The SDK client runtime is bundled with the CLI at reviewed versions; installing
 MCP support adds no runtime npm dependencies.
 
 Browser-based OAuth login, standalone MCP resources/prompts, older SSE-only
-servers, and plugin installation are not included. Context7 may require an API key
-or impose rate limits; Playwright requires a supported installed browser.
+servers, and plugin installation are not included. A server you add can have its own
+requirements, such as an API key, usage limits or an installed browser.
 
 Run `ai mcp --help` for the command reference.
 
 ## Skills
 
 A skill teaches TheGitAI a repeatable workflow: a folder with a `SKILL.md`
-file, plus any reference files or scripts it needs.
+file, plus any reference files or scripts it needs. Skills are optional. For
+example, the `SKILL.md` of a skill called `release-notes`:
 
 ```markdown
 ---
@@ -370,7 +381,8 @@ keeps your files and existing chat history.
 ## Project instructions
 
 TheGitAI follows the `AGENTS.md` or `AGENT.md` at your project's
-root on every request, so your project's rules apply without repeating them.
+root on every request, so your project's rules apply without repeating them. The
+file is optional.
 
 ## Notifications
 
@@ -379,8 +391,9 @@ is waiting for you while the terminal is in the background.
 
 ## Chrome browser control
 
-The TheGitAI Chrome extension is separately installed. After installing it,
-start `ai` normally and ask about your current tab or a website task. It uses
+The TheGitAI Chrome extension is optional. Install it from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/thegitai/jipbjphlelfilkhdjkfdficafjhgjfmk)
+if you want the agent to work in your Chrome. After installing it, start `ai` normally and ask about your current tab or a website task. It uses
 your existing Chrome profile, website sessions, and terminal login. Connection
 is automatic; no setup/start command, second sign-in, or manual tab attachment
 is required. Tabs used by the agent join a TheGitAI tab group in an existing
@@ -394,10 +407,6 @@ session. Bypass all permissions allows browser actions; Plan mode reads pages
 without clicking, typing, or navigating. Use Stop/Resume in the extension popup to
 pause browser control, or Disable to disconnect it. Chrome's protected pages,
 including browser settings and extension management, cannot be controlled.
-
-The extension is currently a development download and is not yet listed in the
-Chrome Web Store. Its version and distribution are independent of this npm
-package. Ubuntu with Chrome is the initial validation target.
 
 ## Structured questions
 

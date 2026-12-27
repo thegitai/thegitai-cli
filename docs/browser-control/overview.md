@@ -10,12 +10,10 @@ Also on the website: [Let an AI Agent Control Your Browser](https://thegit.ai/do
 
 It is not mainly a front-end debugger.
 
-Checking how a page you just built renders is the one browser task that needs
-nothing special: the page is local, it has no session, and Playwright or a
-headless script does it perfectly well. If that is the whole job, use one of
-those.
+You don't need the extension to check a page you just built. Ask TheGitAI to open
+the page and test it. See [UI testing](../core-features/ui-testing.md).
 
-What a headless script cannot do is work in a browser that is already yours.
+What a test browser cannot do is work in a browser that is already yours.
 No cookie jar to transplant, no credentials to hand to a tool, no screenshots
 to paste in so the agent can see what you are looking at. That gap is the
 reason this extension exists.

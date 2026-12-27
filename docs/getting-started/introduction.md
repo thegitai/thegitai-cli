@@ -21,14 +21,17 @@ repository search, file edits, shell commands, approvals, and recovery run on
 > npm i -g @thegitai/cli
 > cd your-project && ai
 > ```
+>
+> `your-project` is an example. Use the name of your own project folder. The CLI
+> needs [Node.js 22 or newer](https://nodejs.org/en/download).
 
 Prefer a window? [Install the desktop app](../desktop/install-the-desktop-app.md)
-and open a project there with the same account.
+and open a project there with the same account. It doesn't need Node.js.
 
 ## Ask for the finished outcome
 
 You do not need to decompose a task into a chain of tiny prompts. Start with the
-result and the evidence you expect:
+result and the evidence you expect. For example:
 
 ```text
 Trace the failing signup test, fix the underlying validation, run the focused

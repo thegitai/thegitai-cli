@@ -18,6 +18,8 @@ online ownership check.
 
 ## Resume a session
 
+The id and the name below are examples. Use your own from the list above:
+
 ```bash
 ai --session session_abc123
 ai --session my-named-session

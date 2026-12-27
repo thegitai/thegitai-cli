@@ -14,6 +14,8 @@ Yes. Choose **Allow in the background** to give TheGitAI a separate desktop. You
 
 ## Set up Computer Control
 
+Computer Control is optional. Install it only if you want TheGitAI to use the apps on your computer.
+
 [Install the CLI or desktop app](https://thegit.ai/download) first. Open a terminal on your Linux desktop and run the helper installer.
 
 ```bash

@@ -2,9 +2,10 @@
 
 Also on the website: [Install the Chrome Extension](https://thegit.ai/docs/browser-control/install-the-extension)
 
-Two halves, and both are required. The extension does nothing on its own.
+The extension is optional. Install it only if you want TheGitAI to work in your
+Chrome. To use it you need two things:
 
-1. **The CLI or desktop app.** To install the CLI:
+1. **The CLI or the desktop app.** Either one is enough. To install the CLI:
 
    ```bash
    npm install -g @thegitai/cli

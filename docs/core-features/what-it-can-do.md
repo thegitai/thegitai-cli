@@ -11,14 +11,14 @@ For the visual product tour, see the [complete features page](https://thegit.ai/
 
 ## Connect external tools
 
-Add local or remote [MCP servers](mcp-servers.md) with `ai mcp add`.
-The active model can use their tools during a task - for example, Context7 for
-library documentation or Playwright for browser testing. `/mcp` shows connections
-and available tools. Default mode asks before calls; Plan mode blocks them.
+This is optional. If you already use a tool that has an
+[MCP server](mcp-servers.md), add it with `ai mcp add` and the
+agent can use it during a task. `/mcp` shows connections and available tools.
+Default mode asks before calls; Plan mode blocks them.
 
 ## Teach it your workflows
 
-Write a [skill](skills.md): a folder with a `SKILL.md` that
+This is optional too. Write a [skill](skills.md): a folder with a `SKILL.md` that
 describes a repeatable task, plus any reference files or scripts it needs.
 TheGitAI uses a skill when a request matches it, or when you type `/<name>`.
 `/skills` lists them and `/skills add` installs one from GitHub or a folder.

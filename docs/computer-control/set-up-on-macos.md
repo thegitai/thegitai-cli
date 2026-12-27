@@ -2,6 +2,8 @@
 
 Also on the website: [Set Up Computer Control on macOS](https://thegit.ai/docs/computer-control/set-up-on-macos)
 
+Computer Control is optional. Install it only if you want TheGitAI to use the apps on your computer.
+
 Run this in Terminal:
 
 ```bash

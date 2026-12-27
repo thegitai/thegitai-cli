@@ -8,6 +8,8 @@ TheGitAI is an AI agent that can control your computer. The feature is called **
 
 ## Install
 
+Computer Control is optional. Install it only if you want TheGitAI to use the apps on your computer.
+
 On Linux or macOS, run:
 
 ```bash

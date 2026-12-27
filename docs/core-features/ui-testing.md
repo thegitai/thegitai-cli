@@ -8,7 +8,7 @@ TheGitAI can test your interface the way a person does. It starts your app, clic
 
 | What you are testing | What to use | Set up |
 | --- | --- | --- |
-| A web page running locally | Playwright | Use the copy in your project, or [add it as an MCP server](mcp-servers.md) |
+| A web page running locally | Playwright, a browser testing tool | Nothing to set up yourself. The agent uses the copy in your project, or can install one if you don't have it |
 | A web app you have to sign in to | [Browser Control](../browser-control/overview.md) | [Install the Chrome extension](../browser-control/install-the-extension.md) |
 | A desktop app on Linux, macOS or Windows | [Computer Control](../computer-control/overview.md), our computer use feature | [Install the helper](../computer-control/overview.md#install) |
 

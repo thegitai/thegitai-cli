@@ -7,6 +7,9 @@ app, see [Install the Desktop App](../desktop/install-the-desktop-app.md).
 
 ## Install with npm
 
+The CLI needs Node.js 22 or newer, which includes `npm`. If you don't have it,
+[get Node.js](https://nodejs.org/en/download) first. Then run this in a terminal:
+
 ```bash
 npm i -g @thegitai/cli
 ```
@@ -39,14 +42,15 @@ next time - see
 
 Move into a real repository and launch the agent. There is no separate sign-in
 step: if you aren't signed in, `ai` shows the sign-in screen first and then
-starts the session.
+starts the session. `your-project` is an example, so use the name of your own
+project folder:
 
 ```bash
 cd your-project
 ai
 ```
 
-Then ask for the complete result, including the validation you want:
+Then ask for the complete result, including the validation you want. For example:
 
 ```text
 Trace the failing API test, fix the underlying bug, run the focused suite, and

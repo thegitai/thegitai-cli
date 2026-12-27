@@ -31,7 +31,7 @@ Run `/keybindings` to change the keys for switching modes, pasting images, openi
 
 ## MCP connections
 
-`/mcp` connects configured servers and shows their status and tools. Setup uses
+MCP servers are optional. `/mcp` connects the ones you added and shows their status and tools. Setup uses
 `ai mcp add` from your terminal; changes apply on the next turn or `/mcp`. See
 [MCP Servers](../core-features/mcp-servers.md).
 

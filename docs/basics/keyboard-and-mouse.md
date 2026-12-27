@@ -37,6 +37,8 @@ Run `/keybindings` to create `keybindings.json` and see where it is, then edit i
 | `notifications` | Turn desktop notifications on or off | Ctrl+G |
 | `pushToTalk` | Hold to dictate, once `/voice` is on ([Voice dictation](voice-dictation.md)) | Space |
 
+For example, this changes the keys for two actions:
+
 ```json
 { "cycleMode": "Ctrl+T", "backgroundJobs": ["Ctrl+B", "Alt+J"] }
 ```

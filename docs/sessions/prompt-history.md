@@ -10,7 +10,7 @@ arrows. It is **separate** from saved sessions.
 - Stored locally on your machine as `prompt-history.json`.
 - Shared **globally** across all your repos and sessions.
 - Excludes slash commands.
-- Keeps the latest **15** prompts for up/down recall.
+- Keeps the latest **20** prompts for up/down recall.
 
 > [!TIP]
 > Press the **up arrow** in the composer to step back through your recent prompts

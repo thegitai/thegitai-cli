@@ -10,7 +10,7 @@ Run `ai` inside a repository to start an interactive chat session:
 # start an interactive session in the current repo
 ai
 
-# start with your first request already typed
+# or start with your first request, for example:
 ai "add validation to the signup handler"
 ```
 
