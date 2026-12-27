@@ -28,4 +28,10 @@ A check in chat runs once. To catch the same bug next time, ask for a permanent 
 
 > Add that signup flow to our Playwright suite and run it.
 
+That test can pass while the button is cut off, because the signup still works. To catch how the page looks, ask for a visual regression test too:
+
+> Add a Playwright screenshot test for the signup form at 375 px, so it fails if the button gets cut off again.
+
+Playwright saves the first screenshot and [compares later runs with it](https://playwright.dev/docs/test-snapshots), so check that first one yourself. Take it on the same system your CI uses, because browsers draw pages slightly differently on each one.
+
 Then run the suite in CI as usual. To have the agent look into a failure from CI, see [Run from a script](../cli/scripting.md).

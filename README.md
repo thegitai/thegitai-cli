@@ -21,10 +21,10 @@ This package is the CLI. The same agent is also available as a
   running in the background while it reproduces a bug and reads the logs.
 - **Your signed-in Chrome** - with the TheGitAI Chrome extension it works in the
   browser you already have open, signed in as you, in its own tab group.
-- **Computer use (Computer Control)** - it opens, clicks and types in the apps on
-  your computer on Linux (Wayland and X11), macOS and Windows: in front of you, or,
-  on Linux and macOS, on a screen of its own that you can pause and take over while
-  you keep working. Set up computer use on
+- **Computer use (Computer Control through vision)** - it opens, clicks and types
+  just like you do, in the apps on your computer on Linux (Wayland and X11), macOS
+  and Windows: in front of you, or, on Linux and macOS, on a screen of its own that
+  you can pause and take over while you keep working. Set up computer use on
   [Linux](https://thegit.ai/docs/computer-control/set-up-on-linux),
   [macOS](https://thegit.ai/docs/computer-control/set-up-on-macos) or
   [Windows](https://thegit.ai/docs/computer-control/set-up-on-windows).

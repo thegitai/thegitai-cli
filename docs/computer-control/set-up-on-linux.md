@@ -2,7 +2,7 @@
 
 Also on the website: [Computer use on Linux with TheGitAI (Wayland and X11)](https://thegit.ai/docs/computer-control/set-up-on-linux)
 
-TheGitAI is an AI coding agent with computer use on Linux. It can open native apps, read their windows, click controls and type. With the Computer Control helper installed, you can ask the CLI or desktop app to fix a bug, launch your project and check the fix through the same menus your users see.
+TheGitAI is an AI coding agent with computer use on Linux. Through vision, it opens native apps, reads their windows, clicks and types just like you do. With the Computer Control helper installed, you can ask the CLI or desktop app to fix a bug, launch your project and check the fix through the same menus your users see.
 
 Comparing agents? See [whether Codex or Claude computer use works on Linux](https://thegit.ai/blog/does-codex-or-claude-computer-use-work-on-linux).
 
