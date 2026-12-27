@@ -16,8 +16,9 @@ Chrome. To use it you need two things:
 2. **The extension**, from the
    [Chrome Web Store](https://chromewebstore.google.com/detail/thegitai/jipbjphlelfilkhdjkfdficafjhgjfmk).
 
-Then run `ai` in a project directory or open a project in the desktop app, and ask about a page. The extension
-connects on its own - there is no pairing step, no port to configure, and
-nothing to sign into twice.
+Then run `ai` in a project directory to start TheGitAI in your terminal, or open
+a project in TheGitAI Desktop, and ask about a page. The extension connects on
+its own - there is no pairing step, no port to configure, and nothing to sign
+into twice.
 
 Chrome 116 or later is required.

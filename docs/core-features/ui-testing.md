@@ -1,8 +1,8 @@
-# AI UI Testing for Web and Desktop Apps
+# UI Testing with TheGitAI for Web and Desktop Apps
 
-Also on the website: [AI UI Testing for Web and Desktop Apps](https://thegit.ai/docs/core-features/ui-testing)
+Also on the website: [UI Testing with TheGitAI for Web and Desktop Apps](https://thegit.ai/docs/core-features/ui-testing)
 
-Open your project in TheGitAI Desktop or run `ai` in your project directory. Tell TheGitAI what to click and what you expect to see. It can reproduce the bug, fix the code and repeat the same steps in one chat.
+Open your project in TheGitAI Desktop, or run `ai` in your project directory to start TheGitAI in your terminal. Tell TheGitAI what to click and what you expect to see. It can reproduce the bug, fix the code and repeat the same steps in one chat.
 
 ## Test a local web app
 

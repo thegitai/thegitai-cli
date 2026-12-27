@@ -54,8 +54,8 @@ In one session, TheGitAI can:
   background processes in the real project environment.
 - **Verify** - run tests, builds, linters, typecheckers, and final-diff checks as
   evidence for the handoff.
-- **Work beyond source** - read PDFs, spreadsheets, and Word documents; edit
-  visible DOCX text; inspect screenshots; and fetch public web pages.
+- **Work beyond source** - read and edit PDF, Word and Excel files; inspect
+  screenshots; and fetch public web pages.
 - **Reach past the repository** - work in the Chrome you are already signed in
   to, use apps on your computer, call tools from your MCP servers, and follow the skills you teach it.
 - **Stay controllable** - ask for approval, operate read-only in Plan mode, undo

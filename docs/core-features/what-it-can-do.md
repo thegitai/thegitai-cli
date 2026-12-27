@@ -98,8 +98,8 @@ session ends.
 
 Not every engineering input is a source file:
 
-- **Documents** - read PDF, XLSX, and DOCX files. Edit visible text in DOCX
-  documents, including table content, with a reviewable replacement preview.
+- **Documents** - read and edit PDF, Word and Excel files. For example, fill in
+  a PDF form, add a chart to a spreadsheet, or add a table to a Word document.
 - **Images** - attach PNG, JPEG, GIF, or WebP images from the clipboard or by
   typing a file path. Vision-capable models can inspect screenshots, diagrams,
   UI states, and visual error output.

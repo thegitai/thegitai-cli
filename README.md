@@ -36,9 +36,8 @@ This package is the CLI. The same agent is also available as a
   every request. You can pause memory for any project.
 - **Git and pull requests** - it reads history and diffs, commits on a branch,
   and opens and reviews pull requests with the GitHub CLI.
-- **Beyond source code** - reads PDF, Word and Excel files, edits Word
-  documents, looks at screenshots, generates images, and searches and fetches
-  the web.
+- **Beyond source code** - reads and edits PDF, Word and Excel files, looks at
+  screenshots, generates images, and searches and fetches the web.
 - **Voice dictation** - run `/voice`, then hold Space and talk. Your words appear in the prompt as you speak, and nothing is sent until you press Enter.
 - **Keyboard shortcuts** - open `/keybindings` to edit the keys for mode switching, image paste, background jobs, notifications, and dictation. Saved changes apply in the current session.
 - **Holiday look** - from December 15 to 30 a new session opens on a small Christmas
