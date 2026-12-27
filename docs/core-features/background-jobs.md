@@ -10,7 +10,7 @@ A session can keep up to **eight** jobs running at once.
 
 When a task needs a long-running process - *"start the dev server and open the
 home page"*, *"run the watcher and keep iterating"*, *"boot the API and hit the
-health endpoint"* - the agent launches it as a managed job, gives it a short id
+health endpoint"* - TheGitAI launches it as a managed job, gives it a short id
 like `bg_1`, and continues right away. The process keeps running in the
 background, and the agent can check its output whenever it needs to. So can you.
 The agent is also notified when a managed job exits, so an unexpected server

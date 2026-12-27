@@ -2,7 +2,7 @@
 
 Also on the website: [Settings](https://thegit.ai/docs/desktop/settings)
 
-Open **Settings** in the desktop app to see and change:
+Open **Settings** in TheGitAI Desktop to see and change:
 
 - **Account**: your plan, billing on the website, and the app's version and updates.
 - **Usage**: what is left of your allowance and when it resets. See [Plans and usage](../getting-started/plans-and-usage.md).

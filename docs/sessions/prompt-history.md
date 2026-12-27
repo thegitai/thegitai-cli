@@ -2,7 +2,7 @@
 
 Also on the website: [Prompt History](https://thegit.ai/docs/sessions/prompt-history)
 
-Prompt history lets you recall things you've typed before with the up and down
+Prompt history lets you recall things you've typed to TheGitAI before with the up and down
 arrows. It is **separate** from saved sessions.
 
 ## How it works

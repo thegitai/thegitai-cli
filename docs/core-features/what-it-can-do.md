@@ -1,6 +1,6 @@
-# What It Can Do
+# What TheGitAI Can Do
 
-Also on the website: [What It Can Do](https://thegit.ai/docs/core-features/what-it-can-do)
+Also on the website: [What TheGitAI Can Do](https://thegit.ai/docs/core-features/what-it-can-do)
 
 TheGitAI is an AI coding agent that works through complete engineering tasks in
 your terminal. It combines repository intelligence, local file and shell tools,

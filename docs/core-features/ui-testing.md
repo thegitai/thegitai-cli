@@ -2,36 +2,36 @@
 
 Also on the website: [AI UI Testing for Web and Desktop Apps](https://thegit.ai/docs/core-features/ui-testing)
 
-TheGitAI can test your interface the way a person does. It starts your app, clicks through it, looks at the result, and fixes the code in the same chat.
+Open your project in TheGitAI Desktop or run `ai` in your project directory. Tell TheGitAI what to click and what you expect to see. It can reproduce the bug, fix the code and repeat the same steps in one chat.
 
-## Choose what to use
+## Test a local web app
 
-| What you are testing | What to use | Set up |
-| --- | --- | --- |
-| A web page running locally | Playwright, a browser testing tool | Nothing to set up yourself. The agent uses the copy in your project, or can install one if you don't have it |
-| A web app you have to sign in to | [Browser Control](../browser-control/overview.md) | [Install the Chrome extension](../browser-control/install-the-extension.md) |
-| A desktop app on Linux, macOS or Windows | [Computer Control](../computer-control/overview.md), our computer use feature | [Install the helper](../computer-control/overview.md#install) |
+TheGitAI can use the browser tests already in your project. No tests yet? Ask TheGitAI to set them up. You don't need the Chrome extension to check a local page.
 
-## Describe the steps
+For example, ask:
 
-Name each step and what should happen at the end.
+> Open the local signup page at 375 px wide. The right edge of the Create account button gets cut off. Show me a screenshot, fix the layout and take another screenshot at the same width.
 
-> Start the app and sign up as a new user on a 375 px wide screen. Tell me every step that looks broken. Then fix the first one and run the same steps again.
+## Test a signed-in flow in Chrome
 
-> Build the desktop app, open Settings, switch the theme and restart it. Check that the theme was kept.
+When a test needs your existing Chrome session, use [Browser Control](../browser-control/overview.md) with [TheGitAI's Chrome extension](../browser-control/install-the-extension.md). Choose the profile where you're already signed in.
 
-On Linux and macOS, choose **Allow in the background** to keep using your computer while it tests a desktop app.
+For example, ask:
 
-## Keep the test
+> In my signed-in Chrome, open the dashboard, filter the list to open issues and refresh the page. Check that the filter stays selected and every issue shown is open.
 
-A check in chat runs once. To catch the same bug next time, ask for a permanent test:
+## Test a desktop app
 
-> Add that signup flow to our Playwright suite and run it.
+To click and type in native apps on Linux, macOS or Windows, [install the Computer Control helper](../computer-control/overview.md#install). On Linux and macOS, choose **Allow in the background** to keep using your own screen while TheGitAI tests the app.
 
-That test can pass while the button is cut off, because the signup still works. To catch how the page looks, ask for a visual regression test too:
+For example, ask:
 
-> Add a Playwright screenshot test for the signup form at 375 px, so it fails if the button gets cut off again.
+> Build the desktop app, open Settings and switch to dark mode. Quit and reopen the app. If it starts in light mode, fix the saved setting and repeat the test.
 
-Playwright saves the first screenshot and [compares later runs with it](https://playwright.dev/docs/test-snapshots), so check that first one yourself. Take it on the same system your CI uses, because browsers draw pages slightly differently on each one.
+## Catch the same bug next time
 
-Then run the suite in CI as usual. To have the agent look into a failure from CI, see [Run from a script](../cli/scripting.md).
+A signup test can pass even when part of the button is hidden. Ask TheGitAI to add a visual regression test for the layout, so the same bug is caught next time.
+
+For example, ask:
+
+> Add a test that checks the entire Create account button fits inside the signup form at 375 px. Show me that it fails on the old layout and passes with the fix.

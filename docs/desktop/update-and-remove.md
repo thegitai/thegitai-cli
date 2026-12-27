@@ -1,6 +1,6 @@
-# Update and Remove the Desktop App
+# Update and Remove TheGitAI Desktop
 
-Also on the website: [Update and Remove the Desktop App](https://thegit.ai/docs/desktop/update-and-remove)
+Also on the website: [Update and Remove TheGitAI Desktop](https://thegit.ai/docs/desktop/update-and-remove)
 
 ## Update
 

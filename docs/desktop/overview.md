@@ -1,8 +1,8 @@
-# The desktop app
+# TheGitAI Desktop
 
-Also on the website: [The desktop app](https://thegit.ai/docs/desktop/overview)
+Also on the website: [TheGitAI Desktop](https://thegit.ai/docs/desktop/overview)
 
-The same AI coding agent as the CLI, with the same account and plan, in its own window.
+TheGitAI Desktop is the same AI coding agent as the CLI, with the same account and plan, in its own window.
 
 [![TheGitAI Desktop app demonstration](https://img.youtube.com/vi/hQ-K_VFlMrM/maxresdefault.jpg)](https://youtu.be/hQ-K_VFlMrM)
 

@@ -1,6 +1,6 @@
-# Installation
+# Install the TheGitAI CLI
 
-Also on the website: [Installation](https://thegit.ai/docs/getting-started/installation)
+Also on the website: [Install the TheGitAI CLI](https://thegit.ai/docs/getting-started/installation)
 
 This page installs the CLI, a command-line tool called `ai`. For the desktop
 app, see [Install the Desktop App](../desktop/install-the-desktop-app.md).

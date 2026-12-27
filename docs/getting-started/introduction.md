@@ -1,6 +1,6 @@
-# Introduction
+# Introduction to TheGitAI
 
-Also on the website: [Introduction](https://thegit.ai/docs/getting-started/introduction)
+Also on the website: [Introduction to TheGitAI](https://thegit.ai/docs/getting-started/introduction)
 
 TheGitAI is a next-gen multimodal AI coding agent across CLI, desktop app, and
 Chrome for Linux, macOS, and Windows. Give it the outcome you want: it

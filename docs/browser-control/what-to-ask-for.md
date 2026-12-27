@@ -20,6 +20,6 @@ Also on the website: [What to Ask Browser Control For](https://thegit.ai/docs/br
   phone width, the console error behind a failure. Real, just not the reason
   the extension is here.
 
-Its clicks and keystrokes are the same kind the browser gets from you, rather
+TheGitAI's clicks and keystrokes are the same kind the browser gets from you, rather
 than scripted events - which is why pages that ignore automated input still
 behave normally.

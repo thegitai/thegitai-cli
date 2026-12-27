@@ -4,7 +4,7 @@ Also on the website: [Let an AI Agent Control Your Browser](https://thegit.ai/do
 
 [![TheGitAI Browser Control](https://img.youtube.com/vi/yFbGC5r9WbY/maxresdefault.jpg)](https://youtu.be/yFbGC5r9WbY)
 
-**Browser Control** lets the agent work in your own Chrome. The official **TheGitAI Chrome extension** connects both the CLI and the desktop app directly to the Chrome browser you already have open, signed in as you. Operate cloud consoles, verify authenticated app flows, inspect admin dashboards, or extract structured data from sites with no export button - all scoped to an isolated tab group with no separate browser profile or credential export required.
+**Browser Control** lets TheGitAI work in your own Chrome. The official **TheGitAI Chrome extension** connects both the CLI and the desktop app directly to the Chrome browser you already have open, signed in as you. Operate cloud consoles, verify authenticated app flows, inspect admin dashboards, or extract structured data from sites with no export button - all scoped to an isolated tab group with no separate browser profile or credential export required.
 
 ## What this is not
 

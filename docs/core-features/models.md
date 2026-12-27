@@ -1,8 +1,8 @@
-# Models
+# Models in TheGitAI
 
-Also on the website: [Models](https://thegit.ai/docs/core-features/models)
+Also on the website: [Models in TheGitAI](https://thegit.ai/docs/core-features/models)
 
-The model picker is a curated frontier coding shortlist spanning models from
+TheGitAI's model picker is a curated frontier coding shortlist spanning models from
 OpenAI, Anthropic, Google, xAI, DeepSeek, Moonshot AI, Z.ai, MiniMax, and
 Thinking Machines. Each
 entry is selected for serious coding work, with complementary tradeoffs in speed,

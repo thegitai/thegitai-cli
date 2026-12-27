@@ -1,9 +1,9 @@
-# Run the CLI from a script
+# Run TheGitAI from a Script
 
-Also on the website: [Run the CLI from a script](https://thegit.ai/docs/cli/scripting)
+Also on the website: [Run TheGitAI from a Script](https://thegit.ai/docs/cli/scripting)
 
-Use `ai -p` (or `ai --print`) for a single coding request in a shell script,
-scheduled job, or CI. It works without a terminal. Sign in with `ai login` in a
+Use `ai -p` (or `ai --print`) to send TheGitAI a single coding request from a
+shell script, scheduled job, or CI. It works without a terminal. Sign in with `ai login` in a
 terminal as the user that will run the job, then run from the project directory.
 If the credentials are missing or expired, sign in again before retrying.
 

@@ -1,8 +1,8 @@
-# Plans and usage
+# TheGitAI Plans and Usage
 
-Also on the website: [Plans and usage](https://thegit.ai/docs/getting-started/plans-and-usage)
+Also on the website: [TheGitAI Plans and Usage](https://thegit.ai/docs/getting-started/plans-and-usage)
 
-Every paid plan includes every model and the full agent workflow in the CLI and the desktop app.
+Every paid TheGitAI plan includes every model and the full agent workflow in the CLI and the desktop app.
 
 | Plan | Price | Usage | Also included |
 |------|-------|-------|---------------|

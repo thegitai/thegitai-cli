@@ -1,6 +1,6 @@
-# Install the Chrome Extension
+# Install TheGitAI's Chrome Extension
 
-Also on the website: [Install the Chrome Extension](https://thegit.ai/docs/browser-control/install-the-extension)
+Also on the website: [Install TheGitAI's Chrome Extension](https://thegit.ai/docs/browser-control/install-the-extension)
 
 The extension is optional. Install it only if you want TheGitAI to work in your
 Chrome. To use it you need two things:

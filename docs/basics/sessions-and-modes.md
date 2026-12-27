@@ -14,12 +14,12 @@ ai
 ai "add validation to the signup handler"
 ```
 
-The agent works against the repo in your current directory and keeps the full
+TheGitAI works against the repo in your current directory and keeps the full
 conversation in the live session as you go.
 
 ## Modes
 
-A session runs in one of three modes. The mode controls how the agent asks for
+A session runs in one of three modes. The mode controls how TheGitAI asks for
 approval and which tools it can use.
 
 | Mode | Behavior |
