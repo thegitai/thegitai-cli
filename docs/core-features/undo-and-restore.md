@@ -1,6 +1,6 @@
 # Undo and Restore
 
-Also at [thegit.ai/docs/core-features/undo-and-restore](https://thegit.ai/docs/core-features/undo-and-restore)
+Also on the website: [Undo and Restore](https://thegit.ai/docs/core-features/undo-and-restore)
 
 Assistant edits are recorded in a session edit journal. TheGitAI can:
 

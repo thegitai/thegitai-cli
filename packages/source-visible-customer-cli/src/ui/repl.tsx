@@ -18,6 +18,7 @@ import {
   buildTuiFrame,
   modelPickerPageSize,
   formatJobElapsed,
+  holidaySceneShown,
   formatTodoProgress,
   pickThinkingFallbackPhrase,
   renderTranscriptEntryLines,
@@ -28,6 +29,7 @@ import {
   type TodoDisplayItem,
   type TurnMessage,
 } from './tui/build-frame.js';
+import { holidaySceneStep } from './tui/holiday-scene.js';
 import {
   createAttentionController,
   INITIAL_TERMINAL_FOCUS,
@@ -120,9 +122,16 @@ import {
   isAuthenticationError,
   ServerApiError,
 } from '../api/http.js';
-import { buildRefusalNotice } from '../quota-notice.js';
+import { buildModelUpgradeNotice, buildRefusalNotice, type QuotaNotice } from '../quota-notice.js';
 import { createUsageNoticeTracker } from '../usage-notice.js';
+import {
+  USAGE_RESET_CONFIRM_MS,
+  formatUsageResetText,
+  usageResetConfirmText,
+  usageResetUnavailableText,
+} from '../usage.js';
 import type {
+  AccountUsage,
   ChatUsageSummary,
   UserInputQuestion,
   UserInputResult,
@@ -136,7 +145,7 @@ import type {
   ServerModelInfo,
   ServerModelsResponse,
 } from '../api/models.js';
-import type { ModelLock } from '../api/contracts.js';
+import type { AccountPlan, ModelLock } from '../api/contracts.js';
 import type { ServerSessionClient } from '../api/sessions.js';
 import { setCommandOutputHook, withTuiMode } from '../runtime-mode.js';
 import {
@@ -161,6 +170,7 @@ import type {
   ImageAttachment,
   ToolCall,
 } from '../types.js';
+import { withPlacedHunkHeaders } from '../unified-patch.js';
 import { truncate } from '../utils.js';
 import { TOOL_MAP } from '../tools/index.js';
 import {
@@ -417,7 +427,7 @@ interface ShellState {
   queuedMessage: QueuedMessage | null;
   recoveryStatus?: string;
   usageNotice?: TranscriptEntryDraft | null;
-  plan?: 'free' | 'plus' | 'pro';
+  plan?: AccountPlan;
 
 
 
@@ -469,14 +479,17 @@ export interface ClientInteractiveOptions {
   debugUi: {
     showSessionId: boolean;
   };
-  plan?: 'free' | 'plus' | 'pro';
+  plan?: AccountPlan;
   serverModels: ServerModelsResponse;
   serverSessionClient: ServerSessionClient;
   session: SessionState;
   appendPromptHistory: (prompt: string) => void;
   usageText: () => Promise<string>;
+  accountUsage: () => Promise<AccountUsage | undefined>;
+  resetUsage: () => Promise<AccountUsage>;
   initialPrompt?: string;
   temporaryModelPreferences?: { effort: ReasoningEffort | null };
+  resumedModel?: models.ResumedSessionModel | null;
 }
 
 const TUI_WIDTH_RATIO = 0.95;
@@ -1217,6 +1230,9 @@ function buildFileChangeEntry(event: ToolTranscriptEvent): TranscriptEntryDraft 
   let diffText = '';
   if (call.name === 'patch_file') {
     diffText = typeof call.args?.patch === 'string' ? call.args.patch : '';
+    if (Array.isArray(result?.hunks)) {
+      diffText = withPlacedHunkHeaders(diffText, result.hunks);
+    }
   } else if (call.name === 'str_replace') {
     const oldString = typeof call.args?.old_string === 'string'
       ? call.args.old_string
@@ -1546,6 +1562,20 @@ function createInitialTranscript(): TranscriptEntryDraft[] {
       body: 'Interactive mode ready. Type /help for commands.',
       kind: 'system',
       title: 'System',
+    },
+  ];
+}
+
+function resumedModelEntries(
+  resumed: models.ResumedSessionModel,
+  serverModels: ServerModelsResponse,
+): TranscriptEntryDraft[] {
+  if (!resumed.fellBack) return [];
+  return [
+    {
+      body: `This session's model ${resumed.planLocked ? 'needs a paid plan' : 'is no longer available'} - switched to ${formatModelLabel(resumed.modelId, serverModels.models)}. Conversation history preserved.`,
+      kind: 'system',
+      title: 'Model',
     },
   ];
 }
@@ -2208,7 +2238,7 @@ export async function modelsForSwitch(
 export const PAUSED_MODELS_NOTE = 'Named models return when your plan renews.';
 
 const MODEL_LOCK_NOTES: Record<ModelLock, string> = {
-  plan: 'Needs a Plus or Pro plan',
+  plan: 'Needs a paid plan',
   'auto-only': 'Auto options only until your plan renews',
 };
 
@@ -2266,8 +2296,11 @@ export async function runClientInteractive({
   serverSessionClient,
   session,
   usageText,
+  accountUsage,
+  resetUsage,
   initialPrompt,
   temporaryModelPreferences,
+  resumedModel,
 }: ClientInteractiveOptions): Promise<ClientInteractiveOutcome> {
   if (process.stdin.isTTY !== true) {
     throw new Error('stdin is not a terminal');
@@ -2297,7 +2330,10 @@ export async function runClientInteractive({
       ...createInitialShellState(session, serverModels, debugUi, currentEffort()),
       plan,
     });
-    store.replaceTranscript(createSessionTranscript(session));
+    store.replaceTranscript([
+      ...createSessionTranscript(session),
+      ...(resumedModel ? resumedModelEntries(resumedModel, serverModels) : []),
+    ]);
     let sessionAutoYes = session.autoYes;
     let resolveDone: (() => void) | null = null;
     let resolvePermissionDecision:
@@ -2326,6 +2362,8 @@ export async function runClientInteractive({
     let remountPromise: Promise<void> | null = null;
     let liveFrameRemountTimer: ReturnType<typeof setTimeout> | null = null;
     let spinnerFrame = 0;
+    let openedAt = Date.now();
+    let holidayStep = -1;
     let tuiReady = false;
     let lastTurnStartedAt: number | null = null;
     let latestUsageSummary: ChatUsageSummary | null = null;
@@ -2537,6 +2575,7 @@ export async function runClientInteractive({
         spinnerFrame,
         elapsedSeconds,
         Date.now(),
+        Date.now() - openedAt,
       );
       if (frame.transcriptScrollOffset < state.transcriptScrollOffset) {
         store.update((current) => ({
@@ -2758,6 +2797,8 @@ export async function runClientInteractive({
         title: 'Error',
       });
     };
+
+    let usageResetConfirmUntil = 0;
 
     const handleAppSelectionCopy = (text: string): void => {
       void writeClipboardText(text).then(
@@ -3306,11 +3347,35 @@ export async function runClientInteractive({
       }));
     };
 
+    const modelUpgradeNotice = async (
+      lockedModel: ServerModelInfo,
+      closingLine?: string,
+    ): Promise<QuotaNotice | null> => {
+      if (lockedModel.locked !== 'plan') return null;
+      const usage = await accountUsage().catch(() => undefined);
+      if (usage?.plan !== 'free' || !usage.upgradeUrl) return null;
+      return buildModelUpgradeNotice(
+        models.lockedModelName(lockedModel),
+        usage.upgradeUrl,
+        usage.firstMonthOffer === true,
+        closingLine,
+      );
+    };
+    let pendingCheckout: { url: string; input: string } | null = null;
+    let pickerUpgradeShown = false;
+
     const switchToModel = async (modelId: string | number, effort?: ReasoningEffort): Promise<void> => {
       const fresh = await modelsForSwitch(Number(modelId), currentServerModels, refreshServerModels);
       const selected = models.validateServerModel(modelId, fresh);
       const lockedModel = fresh.models.find((model) => model.id === selected && model.locked);
-      if (lockedModel) throw new Error(models.modelLockMessage(lockedModel));
+      if (lockedModel) {
+        const notice = await modelUpgradeNotice(lockedModel, 'Or switch models with /model.');
+        if (notice) {
+          appendStaticEntry({ ...notice, kind: 'system' });
+          return;
+        }
+        throw new Error(models.modelLockMessage(lockedModel));
+      }
       if (temporaryModelPreferences) {
         if (effort !== undefined) temporaryEfforts[selected] = effort;
       } else {
@@ -3607,6 +3672,13 @@ export async function runClientInteractive({
         : undefined;
       if (lockedModel) {
         showTransientStatus(models.modelLockMessage(lockedModel));
+        if (!pickerUpgradeShown) {
+          pickerUpgradeShown = true;
+          void modelUpgradeNotice(lockedModel).then((notice) => {
+            if (notice) appendStaticEntry({ ...notice, kind: 'system' });
+            else pickerUpgradeShown = false;
+          });
+        }
         return;
       }
       store.update((next) => ({
@@ -3700,7 +3772,7 @@ export async function runClientInteractive({
         )
           ? currentServerModels
           : await refreshServerModels();
-        const { modelId: resolvedModelId, fellBack } = models.resolveResumedSessionModel(
+        const { modelId: resolvedModelId, fellBack, planLocked } = models.resolveResumedSessionModel(
           requestedModelId,
           knownModels,
         );
@@ -3731,15 +3803,7 @@ export async function runClientInteractive({
             kind: 'system',
             title: 'Session',
           },
-          ...(fellBack
-            ? [
-                {
-                  body: `This session's model is no longer available - switched to ${formatModelLabel(resolvedModelId, knownModels.models)}. Conversation history preserved.`,
-                  kind: 'system' as const,
-                  title: 'Model',
-                },
-              ]
-            : []),
+          ...resumedModelEntries({ modelId: resolvedModelId, fellBack, planLocked }, knownModels),
           ...buildTranscriptFromSessionHistory(session.history),
         ]);
         await remountTui();
@@ -4084,6 +4148,15 @@ export async function runClientInteractive({
       rawInput: string,
       { jobFollowUp = false }: { jobFollowUp?: boolean } = {},
     ): Promise<void> => {
+      if (!jobFollowUp) {
+        const checkout = pendingCheckout;
+        pendingCheckout = null;
+        if (checkout && !store.getState().busy && String(rawInput ?? '') === checkout.input) {
+          await handleLinkOpen(checkout.url);
+          showTransientStatus('After paying, press Enter again to finish the task');
+          return;
+        }
+      }
       const chunks = jobFollowUp ? [] : store.getState().pastedChunks;
       const expanded = chunks.length
         ? expandPastedChunks(String(rawInput ?? ''), chunks)
@@ -4343,6 +4416,50 @@ export async function runClientInteractive({
           kind: 'system',
           title: 'Background jobs',
         });
+        return;
+      }
+
+      if (input === '/usage reset') {
+        const confirmed = Date.now() < usageResetConfirmUntil;
+        usageResetConfirmUntil = 0;
+        store.update((current) => ({
+          ...current,
+          busy: true,
+          status: confirmed ? 'Resetting usage...' : 'Loading usage...',
+        }));
+        try {
+          if (confirmed) {
+            const usage = await resetUsage();
+            appendStaticEntry({ body: formatUsageResetText(usage), kind: 'system', title: 'Usage reset' });
+          } else {
+            const unavailable = usageResetUnavailableText(await accountUsage());
+            if (!unavailable) usageResetConfirmUntil = Date.now() + USAGE_RESET_CONFIRM_MS;
+            appendStaticEntry({
+              body: unavailable ?? usageResetConfirmText(),
+              kind: 'system',
+              title: 'Reset usage',
+            });
+          }
+        } catch (error: any) {
+          if (exitForAuthenticationError(error)) return;
+          if (error instanceof ServerApiError && error.code === 'USAGE_RESET_UNAVAILABLE') {
+            appendStaticEntry({
+              body: String(error.message).split('\n')[0],
+              kind: 'system',
+              title: 'Reset usage',
+            });
+          } else {
+            appendError(error.message);
+          }
+        } finally {
+          if (!exiting) {
+            store.update((current) => ({
+              ...current,
+              busy: false,
+              status: 'Ready',
+            }));
+          }
+        }
         return;
       }
 
@@ -4683,9 +4800,12 @@ export async function runClientInteractive({
         const failedTurnAttachments = activeTurnImageAttachments;
         activeTurnImageAttachments = [];
 
-        const quotaNotice = cancelled ? null : buildRefusalNotice(error);
-        const restoresPrompt =
-          quotaNotice !== null && !jobFollowUp && !store.getState().input && !store.getState().queuedMessage;
+        const restorable = !jobFollowUp && !store.getState().input && !store.getState().queuedMessage;
+        const quotaNotice = cancelled ? null : buildRefusalNotice(error, { enterOpensCheckout: restorable });
+        const restoresPrompt = quotaNotice !== null && restorable;
+        if (quotaNotice?.checkoutUrl && restoresPrompt) {
+          pendingCheckout = { url: quotaNotice.checkoutUrl, input: String(rawInput ?? '') };
+        }
         store.update((current) => ({
           ...current,
           ...(restoresPrompt
@@ -4774,10 +4894,12 @@ export async function runClientInteractive({
       }
       const notice = usageNotice(usage);
       if (!notice) return;
-      const entry: TranscriptEntryDraft = { ...notice, kind: 'system' };
-      appendTurnAwareEntry(entry);
+      appendTurnAwareEntry({ title: notice.title, body: notice.body, kind: 'system' });
       if (store.getState().busy) {
-        store.update((current) => ({ ...current, usageNotice: entry }));
+        store.update((current) => ({
+          ...current,
+          usageNotice: { title: notice.title, body: notice.liveBody, kind: 'system' },
+        }));
       }
     };
     session.onImageAnalysis = (activeImageCount) => {
@@ -5077,7 +5199,14 @@ export async function runClientInteractive({
       if (store.getState().busy) {
         flushPendingThinking();
         renderCurrentFrame();
+        return;
       }
+      const nowMs = Date.now();
+      const look = holidaySceneShown(store.getState(), nowMs);
+      const step = look ? holidaySceneStep(look, nowMs - openedAt) : -1;
+      if (step === holidayStep) return;
+      holidayStep = step;
+      renderCurrentFrame();
     }, 120);
     const clockTimer = setInterval(() => {
 
@@ -5094,6 +5223,7 @@ export async function runClientInteractive({
     bridge.onEvent((message: TuiChildMessage) => {
       if (message.op === 'ready') {
         tuiReady = true;
+        openedAt = Date.now();
         terminalCols = message.cols;
         terminalRows = message.rows;
         bridge.clear();

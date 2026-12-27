@@ -1,6 +1,8 @@
 # Set Up Computer Control on macOS
 
-Also at [thegit.ai/docs/computer-control/set-up-on-macos](https://thegit.ai/docs/computer-control/set-up-on-macos)
+Also on the website: [Set Up Computer Control on macOS](https://thegit.ai/docs/computer-control/set-up-on-macos)
+
+Computer Control is optional. Install it only if you want TheGitAI to use the apps on your computer.
 
 Run this in Terminal:
 
@@ -12,7 +14,7 @@ It works on Apple Silicon and Intel.
 
 ## Allow two permissions
 
-A window opens when the install finishes. Allow both, then start a new TheGitAI session:
+A window opens when the install finishes. Allow both, then ask again in the same chat:
 
 - **Accessibility**, to read and control apps.
 - **Screen Recording**, to show their screens to you and the model.

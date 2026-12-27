@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -74,8 +74,7 @@ export interface NativeHostRegistration {
 
 function thegitaiHome(env: NodeJS.ProcessEnv, platform: NodeJS.Platform = process.platform): string {
   if (platform === 'win32') {
-    const local = env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local');
-    return env.THEGITAI_HOME ?? path.join(local, 'thegitai');
+    return env.THEGITAI_HOME ?? path.join(env.USERPROFILE || os.homedir(), '.thegitai');
   }
   return env.THEGITAI_HOME ?? path.join(env.HOME ?? os.homedir(), '.thegitai');
 }
@@ -278,11 +277,7 @@ function registerWindowsNativeHost({
     try {
       const current = readRegistryDefault(key);
       if (current === manifestPath) continue;
-      execFileSync(
-        'reg.exe',
-        ['add', key, '/ve', '/t', 'REG_SZ', '/d', manifestPath, '/f'],
-        { timeout: 5000, stdio: ['ignore', 'ignore', 'pipe'] },
-      );
+      runRegistry(['add', key, '/ve', '/t', 'REG_SZ', '/d', manifestPath, '/f']);
       dirty = true;
     } catch (error: any) {
       errors.push(`${key}: ${error?.message ?? error}`);
@@ -293,13 +288,17 @@ function registerWindowsNativeHost({
 }
 
 
+function runRegistry(args: string[]): string {
+  const options = { detached: true, encoding: 'utf8' as const, timeout: 5000, windowsHide: true };
+  const result = spawnSync('reg.exe', args, options);
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(result.stderr.trim() || `reg.exe exited with ${result.status}`);
+  return result.stdout;
+}
+
 function readRegistryDefault(key: string): string | null {
   try {
-    const output = execFileSync('reg.exe', ['query', key, '/ve'], {
-      encoding: 'utf8',
-      timeout: 5000,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
+    const output = runRegistry(['query', key, '/ve']);
 
     const match = /\(Default\)\s+REG_SZ\s+(.+?)\s*$/m.exec(output);
     return match ? match[1]! : null;

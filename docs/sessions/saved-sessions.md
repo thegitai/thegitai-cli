@@ -1,6 +1,6 @@
 # Saved Sessions
 
-Also at [thegit.ai/docs/sessions/saved-sessions](https://thegit.ai/docs/sessions/saved-sessions)
+Also on the website: [Saved Sessions](https://thegit.ai/docs/sessions/saved-sessions)
 
 TheGitAI saves your sessions locally so you can pick up exactly where you left
 off. Saved sessions are **scoped to the repo** you were working in. Their local
@@ -17,6 +17,8 @@ Lists the locally saved sessions for the current repo. This does not require an
 online ownership check.
 
 ## Resume a session
+
+The id and the name below are examples. Use your own from the list above:
 
 ```bash
 ai --session session_abc123

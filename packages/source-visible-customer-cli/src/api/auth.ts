@@ -10,6 +10,7 @@ import { getClientStateDir } from '../client-state.js';
 import type {
   AuthCustomer,
   LogoutResponse,
+  UsageResetResponse,
   WhoAmIResponse,
 } from './contracts.js';
 import {
@@ -140,6 +141,26 @@ export async function fetchWhoamiResponse({
       : {}),
     ...(data.usage ? { usage: data.usage } : {}),
   };
+}
+
+export async function resetAccountUsage({
+  config,
+  fetchImpl = globalThis.fetch,
+}: {
+  config: CliAuthConfig;
+  fetchImpl?: typeof fetch;
+}): Promise<UsageResetResponse> {
+  const data = await authorizedJson({
+    config,
+    path: '/v1/auth/usage/reset',
+    method: 'POST',
+    body: {},
+    fetchImpl,
+  });
+  if (!data?.usage?.percentLeft) {
+    throw new Error('Server returned an invalid usage reset response.');
+  }
+  return { usage: data.usage };
 }
 
 export async function logoutFromServer({

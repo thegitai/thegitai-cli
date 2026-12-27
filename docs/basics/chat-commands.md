@@ -1,6 +1,6 @@
 # Chat Commands
 
-Also at [thegit.ai/docs/basics/chat-commands](https://thegit.ai/docs/basics/chat-commands)
+Also on the website: [Chat Commands](https://thegit.ai/docs/basics/chat-commands)
 
 Inside a session, type a slash command to control the conversation or your
 account. Slash commands are handled locally and are not sent to the model as
@@ -13,9 +13,10 @@ prompts, except `/<skill>`, which runs one of your skills.
 | `/skills` | List your personal, project and built-in skills, and any that failed to load. |
 | `/skills add <source>` | Install a skill from GitHub or a local folder; add `--project` to install it into this project. |
 | `/<skill> [what to do]` | Run one of your skills. Skills appear in the `/` command picker. |
-| `/memory` | List the memory topics TheGitAI has saved on this computer; also `show`, `delete`, `off` and `on`. See [Memory](../core-features/memory.md). |
+| `/memory` | List local topics, `show` or `delete` a topic, or turn memory `off` or `on` globally or with `/memory project off` and `/memory project on`. See [Memory](../core-features/memory.md). |
 | `/about` | Show the installed version and platform information. |
 | `/usage` | Show account usage percentage and reset times. |
+| `/usage reset` | Use your free monthly reset of the 5-hour and weekly limits (Plus and Pro). Run it again to confirm. |
 | `/model` | List the supported models and pick one interactively. |
 | `/model <id>` | Switch the active model without clearing history. |
 | `/resume` | Choose a saved local session for this repo and resume it. |
@@ -30,7 +31,7 @@ Run `/keybindings` to change the keys for switching modes, pasting images, openi
 
 ## MCP connections
 
-`/mcp` connects configured servers and shows their status and tools. Setup uses
+MCP servers are optional. `/mcp` connects the ones you added and shows their status and tools. Setup uses
 `ai mcp add` from your terminal; changes apply on the next turn or `/mcp`. See
 [MCP Servers](../core-features/mcp-servers.md).
 

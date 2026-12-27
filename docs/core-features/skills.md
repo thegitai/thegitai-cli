@@ -1,10 +1,13 @@
 # Skills
 
-Also at [thegit.ai/docs/core-features/skills](https://thegit.ai/docs/core-features/skills)
+Also on the website: [Skills](https://thegit.ai/docs/core-features/skills)
 
 A skill teaches TheGitAI a repeatable workflow: release notes in your format, a
-deploy checklist, filling a PDF form with a script. It is a folder with a
-`SKILL.md` file, plus any reference files or scripts it needs:
+deploy checklist, filling a PDF form with a script. Skills are optional, and
+TheGitAI works without any.
+
+A skill is a folder with a `SKILL.md` file, plus any reference files or scripts it
+needs. For example, a skill called `release-notes` could look like this:
 
 ```text
 ~/.thegitai/skills/release-notes/
@@ -63,7 +66,7 @@ from your next message; there is nothing to restart.
 
 ## Running a skill yourself
 
-Type `/` and the skill's name, with anything after it:
+Type `/` and the skill's name, with anything after it. For example:
 
 ```text
 /release-notes 2.4.0
@@ -82,7 +85,8 @@ or a project skill hidden by a personal skill with the same name.
 ## Installing a skill
 
 `/skills add <source>` shows the skill's description and files, says whether it
-includes scripts, and asks before installing:
+includes scripts, and asks before installing. The lines below are examples of what
+it accepts. Put your own source in their place:
 
 ```text
 /skills add owner/repo/path/to/skill

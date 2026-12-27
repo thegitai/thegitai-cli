@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Also at [thegit.ai/docs/reference/troubleshooting](https://thegit.ai/docs/reference/troubleshooting)
+Also on the website: [Troubleshooting](https://thegit.ai/docs/reference/troubleshooting)
 
 Most issues come down to auth or account state. Here's where to start.
 

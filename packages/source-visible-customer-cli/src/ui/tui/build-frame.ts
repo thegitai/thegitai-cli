@@ -1,4 +1,5 @@
 import { shortcutLabel, type ShortcutOverrides } from '../../keyboard-shortcuts.js';
+import type { AccountPlan } from '../../api/contracts.js';
 import type { VoiceMode } from '../../preferences.js';
 import {
   joinDictatedText,
@@ -12,6 +13,7 @@ import {
 } from './voice-dictation.js';
 import { modelPickerWindow, modelPickerScrollLabel } from './model-picker-window.js';
 import { fitModelLabel } from './model-label.js';
+import { holidaySceneLines } from './holiday-scene.js';
 import { projectModelEffort, type ProjectModelEfforts } from '../../project-model-preferences.js';
 import { REASONING_EFFORTS, REASONING_EFFORT_LABELS, REASONING_EFFORT_DESCRIPTIONS, type ReasoningEffort } from '../../reasoning-effort.js';
 import {
@@ -19,6 +21,7 @@ import {
   agentModeLabelTiers,
   agentModeShortLabel,
 } from '../../agent-mode.js';
+import { holidayLook, type HolidayLook } from '../../core/holiday.js';
 import type { ServerModelInfo } from '../../api/models.js';
 import type { SessionMetadata } from '../../session-store.js';
 import { singleLinePreview, truncate } from '../../utils.js';
@@ -132,7 +135,7 @@ export interface ShellState {
 
   recoveryStatus?: string;
   usageNotice?: TranscriptEntryDraft | null;
-  plan?: 'free' | 'plus' | 'pro';
+  plan?: AccountPlan;
   activeTurnInput: string;
   activeTurnInputPreformatted?: boolean;
   agentMode: import('../../agent-mode.js').AgentMode;
@@ -1190,8 +1193,10 @@ export function fitComposerFooterRow({
 }
 
 function planSpans(plan: ShellState['plan']): TuiSpan[] {
+  if (plan === 'lite') return [span(' Lite', { color: 'cyan', bold: true })];
   if (plan === 'plus') return [span(' Plus', { color: 'cyan', bold: true })];
   if (plan === 'pro') return [span(' Pro', { color: 'ansi256(178)', bold: true })];
+  if (plan === 'ultra') return [span(' Ultra', { color: 'ansi256(178)', bold: true })];
   return [];
 }
 
@@ -1494,6 +1499,15 @@ function withProgressEllipsis(title: string): string {
   const text = title.trim();
   if (!text) return text;
   return /(?:\.\.\.|…)$/.test(text) ? text : `${text}...`;
+}
+
+function frameHoliday(nowMs: number): HolidayLook | null {
+  return nowMs > 0 ? holidayLook(new Date(nowMs)) : null;
+}
+
+export function holidaySceneShown(state: ShellState, nowMs: number): HolidayLook | null {
+  const unused = !state.busy && state.transcript.every((entry) => entry.kind === 'system');
+  return unused ? frameHoliday(nowMs) : null;
 }
 
 function thinkingHeaderLine(
@@ -2854,6 +2868,20 @@ function countSectionLines(sections: TuiSection[]): number {
   return sections.reduce((sum, section) => sum + section.lines.length, 0);
 }
 
+function countDrawnRows(sections: TuiSection[], width: number): number {
+  return sections.reduce(
+    (sum, section) =>
+      sum +
+      (section.kind === 'composer'
+        ? section.lines.reduce(
+            (rows, item) => rows + wrapText(item.spans.map((part) => part.text).join(''), width).length,
+            0,
+          )
+        : section.lines.length),
+    0,
+  );
+}
+
 function livePanelPinned(state: ShellState): boolean {
   return Boolean(
     state.approvalPrompt ||
@@ -2950,6 +2978,7 @@ export function buildTuiFrame(
   spinnerFrame: number,
   elapsedSeconds: number,
   nowMs = 0,
+  openMs = Infinity,
 ): TuiFrame {
   const contentWidth = frameContentWidth(cols);
   const gutter = Math.max(Math.floor((cols - contentWidth) / 2), 0);
@@ -3107,14 +3136,24 @@ export function buildTuiFrame(
     sections.push({ kind: 'overlay', lines: overlayLines });
   }
 
-  const reservedLines = countSectionLines(
+  const reservedLines = countDrawnRows(
     sections.filter((section) => section.kind !== 'transcript'),
+    contentWidth,
   );
 
 
 
   const composerGap = sections.some((section) => section.kind === 'composer') ? 1 : 0;
   let transcriptBudget = Math.max(1, rows - reservedLines - composerGap - 1);
+  const look = holidaySceneShown(state, nowMs);
+  const freeRows = transcriptBudget - transcriptLines.length - 1;
+  if (look && freeRows > 0 && overlayLines.length === 0) {
+    transcriptLines = [
+      ...transcriptLines,
+      plainLine(''),
+      ...holidaySceneLines(look, new Date(nowMs), contentWidth, freeRows, openMs),
+    ];
+  }
   let transcriptScrollLimit = Math.max(0, transcriptLines.length - transcriptBudget);
 
 

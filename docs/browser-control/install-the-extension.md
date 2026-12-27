@@ -1,10 +1,11 @@
-# Install the Chrome Extension
+# Install TheGitAI's Chrome Extension
 
-Also at [thegit.ai/docs/browser-control/install-the-extension](https://thegit.ai/docs/browser-control/install-the-extension)
+Also on the website: [Install TheGitAI's Chrome Extension](https://thegit.ai/docs/browser-control/install-the-extension)
 
-Two halves, and both are required. The extension does nothing on its own.
+The extension is optional. Install it only if you want TheGitAI to work in your
+Chrome. To use it you need two things:
 
-1. **The CLI or desktop app.** To install the CLI:
+1. **The CLI or the desktop app.** Either one is enough. To install the CLI:
 
    ```bash
    npm install -g @thegitai/cli
@@ -15,8 +16,9 @@ Two halves, and both are required. The extension does nothing on its own.
 2. **The extension**, from the
    [Chrome Web Store](https://chromewebstore.google.com/detail/thegitai/jipbjphlelfilkhdjkfdficafjhgjfmk).
 
-Then run `ai` in a project directory or open a project in the desktop app, and ask about a page. The extension
-connects on its own - there is no pairing step, no port to configure, and
-nothing to sign into twice.
+Then run `ai` in a project directory to start TheGitAI in your terminal, or open
+a project in TheGitAI Desktop, and ask about a page. The extension connects on
+its own - there is no pairing step, no port to configure, and nothing to sign
+into twice.
 
 Chrome 116 or later is required.

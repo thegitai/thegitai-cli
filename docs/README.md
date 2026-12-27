@@ -1,6 +1,6 @@
 # TheGitAI documentation
 
-Also at [thegit.ai/docs](https://thegit.ai/docs)
+Also on the website: [TheGitAI documentation](https://thegit.ai/docs)
 
 ## Get started
 
@@ -62,6 +62,7 @@ Also at [thegit.ai/docs](https://thegit.ai/docs)
 - [Background jobs](core-features/background-jobs.md)
 - [Parallel work and task progress](core-features/parallel-work-and-task-progress.md)
 - [Documents, images and web](core-features/documents-images-and-web.md)
+- [UI testing](core-features/ui-testing.md)
 - [Undo and restore](core-features/undo-and-restore.md)
 
 ## Safety and privacy

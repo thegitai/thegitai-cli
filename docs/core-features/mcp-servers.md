@@ -1,18 +1,26 @@
-# MCP Servers
+# MCP Servers in TheGitAI
 
-Also at [thegit.ai/docs/core-features/mcp-servers](https://thegit.ai/docs/core-features/mcp-servers)
+Also on the website: [MCP Servers in TheGitAI](https://thegit.ai/docs/core-features/mcp-servers)
 
 Connect external tools with the Model Context Protocol (MCP). TheGitAI supports
 local **stdio** servers and remote **Streamable HTTP** servers through the
-official MCP SDK. Setup uses familiar `mcp` commands:
+official MCP SDK.
+
+**MCP servers are optional.** TheGitAI works without any. Add one only if you want
+to connect a tool or service you already use.
+
+The commands below are examples. They use two public servers, Context7 (library
+documentation) and Playwright (a separate test browser), to show how it works. You
+don't need either one. Put your own server's name and address in their place:
 
 ```bash
-# Remote documentation tools
+# Example: add a remote server
 ai mcp add --transport http context7 https://mcp.context7.com/mcp
 
-# Local browser tools in a separate, temporary browser profile
+# Example: add a local server
 ai mcp add playwright -- npx -y @playwright/mcp@latest --headless --isolated
 
+# See, check, turn off, turn on or remove a server you added
 ai mcp list
 ai mcp get context7
 ai mcp disable playwright
@@ -30,11 +38,12 @@ changes apply on the next turn or `/mcp`; they do not change an in-flight turn.
 `ai mcp list` shows configuration without starting servers. `get` shows metadata
 without printing URLs, arguments, or credential values.
 
-For authentication, use headers or explicitly pass environment variables:
+If your server needs a key or a sign-in token, use headers or explicitly pass
+environment variables. For example:
 
 ```bash
-# Set CONTEXT7_API_KEY in your environment first. Single quotes keep the
-# placeholder in the config instead of saving the secret itself.
+# Example: a server that needs an API key. Set the key in your environment first.
+# Single quotes keep the placeholder in the config instead of saving the key itself.
 ai mcp add --transport http docs https://mcp.context7.com/mcp \
   --header 'Authorization: Bearer ${CONTEXT7_API_KEY}'
 
@@ -49,7 +58,7 @@ Missing variables produce a visible connection error. Local servers inherit a
 small standard environment (such as PATH and HOME); explicitly pass service
 credentials with `--env`. A local server starts in the current repository.
 
-To reuse a server's JSON setup instructions:
+If a server's own instructions give you JSON, you can paste it. For example:
 
 ```bash
 ai mcp add-json docs '{"type":"http","url":"https://mcp.context7.com/mcp"}'
@@ -59,7 +68,7 @@ ai mcp add-json local-tools '{"command":"my-mcp-server","args":[],"env":{}}'
 Configuration is saved for your user on this machine, in `mcp.json` under the
 TheGitAI state directory. `ai mcp list` prints the exact path. On Linux and macOS,
 the default is `~/.local/state/thegitai/mcp.json` (or under `XDG_STATE_HOME`);
-on Windows it is `%LOCALAPPDATA%\thegitai\mcp.json`. The file uses an
+on Windows it is `%USERPROFILE%\.thegitai\mcp.json`. The file uses an
 `mcpServers` object keyed by server name; each
 entry accepts `disabled` and an optional `timeout` in milliseconds (1,000–300,000,
 default 60,000). The CLI does not load project `.mcp.json` files.
@@ -97,7 +106,7 @@ The SDK client runtime is bundled with the CLI at reviewed versions; installing
 MCP support adds no runtime npm dependencies.
 
 Browser-based OAuth login, standalone MCP resources/prompts, older SSE-only
-servers, and plugin installation are not included. Context7 may require an API key
-or impose rate limits; Playwright requires a supported installed browser.
+servers, and plugin installation are not included. A server you add can have its own
+requirements, such as an API key, usage limits or an installed browser.
 
 Run `ai mcp --help` for the command reference.

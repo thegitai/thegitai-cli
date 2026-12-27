@@ -16,6 +16,7 @@ import {
   isInsideTheGitAiScratch,
   sessionScratchDir,
 } from './scratch-dir.js';
+import { createCommandCapture } from './tool-output.js';
 
 const requireFromHere = createRequire(import.meta.url);
 
@@ -56,8 +57,6 @@ function detectVenvBin(dir: string): string | null {
 }
 
 const DEFAULT_TIMEOUT = 5 * 60 * 1000;
-const MAX_OUTPUT_CHARS = 6000;
-const MAX_CAPTURE_CHARS = 1024 * 1024;
 const EXPLORATORY_COMMAND_PATTERN = /\b(ls|find|tree|fd|rg)\b/;
 const FILE_INSPECTION_COMMAND_PATTERN =
   /\b(ls|find|tree|fd|rg|grep|cat|sed|head|tail|less|more)\b/;
@@ -547,12 +546,6 @@ function findIgnoredPathInspection(command: string, rootDir?: string): string | 
   return null;
 }
 
-function trimOutput(text: string): string {
-  if (!text) return '';
-  if (text.length <= MAX_OUTPUT_CHARS) return text;
-  return `${text.slice(0, MAX_OUTPUT_CHARS)}\n... (truncated)`;
-}
-
 function buildCommandPath(
   basePath: string | undefined,
   extraDirs: string[] = [],
@@ -616,14 +609,6 @@ export function sanitizeCommandText(command: string, text: string, rootDir: stri
     filtered.push(line);
   }
   return filtered.join('\n');
-}
-
-function appendCapturedText(current: string, chunk: string): string {
-  if (!chunk || current.length >= MAX_CAPTURE_CHARS) {
-    return current;
-  }
-  const remaining = MAX_CAPTURE_CHARS - current.length;
-  return current + chunk.slice(0, remaining);
 }
 
 let activeCommandChild: ChildProcess | null = null;
@@ -737,6 +722,7 @@ export interface CommandResult {
   stdout: string;
   stderr: string;
   output: string;
+  captureTruncated?: boolean;
   timedOut: boolean;
   cancelled?: boolean;
   blocked?: boolean;
@@ -855,7 +841,7 @@ async function runPtyCommand(
   nodePty: NodePty,
 ): Promise<CommandResult> {
   return new Promise((resolve) => {
-    let output = '';
+    const output = createCommandCapture();
     let timedOut = false;
     let settled = false;
     let requestingPassword = false;
@@ -928,9 +914,9 @@ async function runPtyCommand(
     };
 
     child.onData((text) => {
-      output = appendCapturedText(output, text);
+      output.append(text);
       writeLiveText(text);
-      const prompt = sudoPromptFromTail(output);
+      const prompt = sudoPromptFromTail(output.recent());
       if (!prompt || requestingPassword || settled) return;
       requestingPassword = true;
       void requestSudoPassword({
@@ -972,27 +958,18 @@ async function runPtyCommand(
 
     child.onExit(({ exitCode }) => {
       flushLiveText();
-      const outputText = sanitizePtyOutput(command, output, cwd, sudoSecrets);
+      const outputText = sanitizePtyOutput(command, output.text(), cwd, sudoSecrets);
       if (exploratory && !tuiMode && outputText.trim()) {
         process.stdout.write(outputText);
         if (!outputText.endsWith('\n')) process.stdout.write('\n');
       }
-      if (timedOut) {
-        finish({
-          exitCode: exitCode || 1,
-          stdout: outputText,
-          stderr: '',
-          output: trimOutput(outputText.trim()),
-          timedOut: true,
-        });
-        return;
-      }
       finish({
-        exitCode,
+        exitCode: timedOut ? exitCode || 1 : exitCode,
         stdout: outputText,
         stderr: '',
-        output: trimOutput(outputText.trim()),
-        timedOut: false,
+        output: outputText.trim(),
+        captureTruncated: output.truncated(),
+        timedOut,
       });
     });
   });
@@ -1049,8 +1026,8 @@ export async function runCommand(
 
   }
   return new Promise((resolve) => {
-    let stdout = '';
-    let stderr = '';
+    const stdout = createCommandCapture();
+    const stderr = createCommandCapture();
     let timedOut = false;
     let settled = false;
     let killTimer: NodeJS.Timeout | null = null;
@@ -1089,9 +1066,8 @@ export async function runCommand(
     activeCommandFinish = finish;
 
     const tuiMode = isTuiMode();
-    child.stdout?.on('data', (chunk: Buffer) => {
-      const text = chunk.toString('utf-8');
-      stdout = appendCapturedText(stdout, text);
+    child.stdout?.setEncoding('utf8').on('data', (text: string) => {
+      stdout.append(text);
       if (exploratory || tuiMode) {
         if (tuiMode && !exploratory) emitCommandOutput(text);
         return;
@@ -1103,9 +1079,8 @@ export async function runCommand(
       }
     });
 
-    child.stderr?.on('data', (chunk: Buffer) => {
-      const text = chunk.toString('utf-8');
-      stderr = appendCapturedText(stderr, text);
+    child.stderr?.setEncoding('utf8').on('data', (text: string) => {
+      stderr.append(text);
       if (exploratory || tuiMode) {
         if (tuiMode && !exploratory) emitCommandOutput(text);
         return;
@@ -1116,89 +1091,42 @@ export async function runCommand(
         process.stderr.once('drain', () => child.stderr?.resume());
       }
     });
+
+    const complete = (code: number | null, signal: NodeJS.Signals | null) => {
+      if (settled) return;
+      const stdoutText = sanitizeCommandText(command, stdout.text(), cwd);
+      const stderrText = sanitizeCommandText(command, stderr.text(), cwd);
+      if (exploratory && !tuiMode) {
+        for (const text of [stdoutText, stderrText]) {
+          if (!text.trim()) continue;
+          process.stdout.write(text);
+          if (!text.endsWith('\n')) process.stdout.write('\n');
+        }
+      }
+      const timeout = timedOut || signal === 'SIGTERM' || signal === 'SIGKILL';
+      const exitCode = code ?? 1;
+      if (!tuiMode) {
+        if (timeout) {
+          console.log(chalk.red(`\n  ✖ Command timed out after ${effectiveTimeout / 1000}s`));
+        } else if (exitCode === 0) {
+          console.log(chalk.green('\n  ✓ Command exited with code 0'));
+        } else {
+          console.log(chalk.red(`\n  ✖ Command exited with code ${exitCode}`));
+        }
+      }
+      finish({
+        exitCode,
+        stdout: stdoutText,
+        stderr: stderrText,
+        output: [stdoutText, stderrText].filter(Boolean).join('\n').trim(),
+        captureTruncated: stdout.truncated() || stderr.truncated(),
+        timedOut: timeout,
+      });
+    };
     child.on('error', (error: Error) => {
-      const stdoutText = sanitizeCommandText(command, stdout, cwd);
-      const stderrText = sanitizeCommandText(
-        command,
-        appendCapturedText(stderr, error.message ? `${error.message}\n` : ''),
-        cwd,
-      );
-      const output = trimOutput(
-        [stdoutText, stderrText].filter(Boolean).join('\n').trim(),
-      );
-      if (exploratory && !tuiMode) {
-        if (stdoutText.trim()) {
-          process.stdout.write(stdoutText);
-          if (!stdoutText.endsWith('\n')) process.stdout.write('\n');
-        }
-        if (stderrText.trim()) {
-          process.stderr.write(stderrText);
-          if (!stderrText.endsWith('\n')) process.stderr.write('\n');
-        }
-      }
-
-      if (!tuiMode) console.log(chalk.red('\n  ✖ Command exited with code 1'));
-      finish({
-        exitCode: 1,
-        stdout: stdoutText,
-        stderr: stderrText,
-        output,
-        timedOut,
-      });
+      stderr.append(error.message);
+      complete(1, null);
     });
-
-    child.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
-      const stdoutText = sanitizeCommandText(command, stdout, cwd);
-      const stderrText = sanitizeCommandText(command, stderr, cwd);
-
-      if (exploratory && !tuiMode) {
-        if (stdoutText.trim()) {
-          process.stdout.write(stdoutText);
-          if (!stdoutText.endsWith('\n')) process.stdout.write('\n');
-        }
-        if (stderrText.trim()) {
-          process.stderr.write(stderrText);
-          if (!stderrText.endsWith('\n')) process.stderr.write('\n');
-        }
-      }
-      if (timedOut || signal === 'SIGTERM' || signal === 'SIGKILL') {
-        if (!tuiMode && !settled) {
-          console.log(
-            chalk.red(`\n  ✖ Command timed out after ${effectiveTimeout / 1000}s`),
-          );
-        }
-        finish({
-          exitCode: code ?? 1,
-          stdout: stdoutText,
-          stderr: stderrText,
-          output: trimOutput(
-            [stdoutText, stderrText].filter(Boolean).join('\n').trim(),
-          ),
-          timedOut: true,
-        });
-        return;
-      }
-      if (code === 0) {
-        if (!tuiMode) console.log(chalk.green('\n  ✓ Command exited with code 0'));
-        finish({
-          exitCode: 0,
-          stdout: stdoutText,
-          stderr: stderrText,
-          output: trimOutput(stdoutText.trim()),
-          timedOut: false,
-        });
-        return;
-      }
-      if (!tuiMode) console.log(chalk.red(`\n  ✖ Command exited with code ${code ?? 1}`));
-      finish({
-        exitCode: code ?? 1,
-        stdout: stdoutText,
-        stderr: stderrText,
-        output: trimOutput(
-          [stdoutText, stderrText].filter(Boolean).join('\n').trim(),
-        ),
-        timedOut: false,
-      });
-    });
+    child.on('close', complete);
   });
 }

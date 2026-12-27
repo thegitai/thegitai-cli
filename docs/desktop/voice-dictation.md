@@ -1,15 +1,15 @@
-# Voice dictation
+# Voice dictation in TheGitAI Desktop
 
-Also at [thegit.ai/docs/desktop/voice-dictation](https://thegit.ai/docs/desktop/voice-dictation)
+Also on the website: [Voice dictation in TheGitAI Desktop](https://thegit.ai/docs/desktop/voice-dictation)
 
-Click the **mic** next to Send and start talking. Your words appear in the message box as you speak.
+Click the **mic** next to **Send** and start talking. Your words appear in the message box as you speak.
 
-While you record, the row under the message box shows **Discard**, your voice level with a timer, and **Done**:
+[![TheGitAI Desktop showing a dictated prompt, live waveform, timer, and Discard and Done buttons](https://thegit.ai/tour/voice-dictation.webp)](https://thegit.ai/tour/voice-dictation.webp "Open full-size screenshot")
 
-- **Done** or **Enter** stops and adds your words at the cursor, cleaned up. Nothing is sent until you send the message.
-- **Discard** or **Esc** throws the recording away.
+- Click **Done** or press **Enter** to stop recording and insert the text at the cursor. Review it, then click **Send**.
+- Click **Discard** or press **Esc** to cancel the recording.
 
-A recording stops on its own after two minutes, or after 15 seconds of silence.
+Recordings stop after two minutes. When you start with the mic button, they also stop after 15 seconds of silence.
 
 ## Hold a key to talk
 

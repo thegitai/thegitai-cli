@@ -1,28 +1,19 @@
-# Browser Control
+# Let TheGitAI Control Your Browser
 
-Also at [thegit.ai/docs/browser-control/overview](https://thegit.ai/docs/browser-control/overview)
+Also on the website: [Let TheGitAI Control Your Browser](https://thegit.ai/docs/browser-control/overview)
 
 [![TheGitAI Browser Control](https://img.youtube.com/vi/yFbGC5r9WbY/maxresdefault.jpg)](https://youtu.be/yFbGC5r9WbY)
 
-Most of what a coding agent does needs no browser at all. This is for the part
-that does - the cloud console, the dashboard, the admin panel, and everything
-else that has no API to call and no way in from the outside.
-
-TheGitAI works in the CLI and desktop app. With the **TheGitAI
-Chrome extension** installed, it can also work in the Chrome you already have
-open, signed in as you already are. There is no second browser, no separate
-sign-in, and no API key standing in for you.
+**Browser Control** lets TheGitAI work in your own Chrome. The official **TheGitAI Chrome extension** connects both the CLI and the desktop app directly to the Chrome browser you already have open, signed in as you. Operate cloud consoles, verify authenticated app flows, inspect admin dashboards, or extract structured data from sites with no export button - all scoped to an isolated tab group with no separate browser profile or credential export required.
 
 ## What this is not
 
 It is not mainly a front-end debugger.
 
-Checking how a page you just built renders is the one browser task that needs
-nothing special: the page is local, it has no session, and Playwright or a
-headless script does it perfectly well. If that is the whole job, use one of
-those.
+You don't need the extension to check a page you just built. Ask TheGitAI to open
+the page and test it. See [UI testing](../core-features/ui-testing.md).
 
-What a headless script cannot do is work in a browser that is already yours.
+What a test browser cannot do is work in a browser that is already yours.
 No cookie jar to transplant, no credentials to hand to a tool, no screenshots
 to paste in so the agent can see what you are looking at. That gap is the
 reason this extension exists.

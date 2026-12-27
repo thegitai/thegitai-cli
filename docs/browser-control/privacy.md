@@ -1,6 +1,6 @@
 # Browser Control Privacy
 
-Also at [thegit.ai/docs/browser-control/privacy](https://thegit.ai/docs/browser-control/privacy)
+Also on the website: [Browser Control Privacy](https://thegit.ai/docs/browser-control/privacy)
 
 The extension makes no network requests of its own. Everything it reads goes to
 the TheGitAI tool on your own computer, over a local channel between two

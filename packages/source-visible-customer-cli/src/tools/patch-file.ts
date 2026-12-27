@@ -2,12 +2,16 @@ import chalk from '../colors.js';
 import path from 'node:path';
 import { normalizeProjectRelativePath } from '../artifact-policy.js';
 import {
-  applyUnifiedPatch,
   classifyProjectPath,
   readProjectFile,
   renderDiffPreview,
   writeProjectFile,
 } from '../patcher.js';
+import {
+  applyUnifiedPatch,
+  withPlacedHunkHeaders,
+  type PatchResult,
+} from '../unified-patch.js';
 import { repairFilePath } from './path-suggest.js';
 import { isTuiMode } from '../runtime-mode.js';
 import { getCurrentFileHash, resolveRedactionTokens } from '../session-safety.js';
@@ -79,9 +83,9 @@ export async function patchFile(
     coveragePath,
     getCurrentFileHash(rootDir, filePath),
   );
-  let patchedContent: string;
+  let applied: PatchResult;
   try {
-    patchedContent = applyUnifiedPatch(originalContent, patch);
+    applied = applyUnifiedPatch(originalContent, patch);
   } catch (err: any) {
     return {
       ok: false,
@@ -96,6 +100,8 @@ export async function patchFile(
       },
     };
   }
+  const { content: patchedContent, hunks } = applied;
+  patch = withPlacedHunkHeaders(patch, hunks);
   renderDiffPreview(filePath, patch);
 
 
@@ -144,6 +150,7 @@ export async function patchFile(
     filePath,
     changed,
     operation: 'patch',
+    hunks,
     ...(scratchPath ? { scratch: true } : {}),
     bytesWritten: Buffer.byteLength(patchedContent, 'utf-8'),
     diagnostics,

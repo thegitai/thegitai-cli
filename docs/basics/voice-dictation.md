@@ -1,8 +1,10 @@
 # Voice dictation
 
-Also at [thegit.ai/docs/basics/voice-dictation](https://thegit.ai/docs/basics/voice-dictation)
+Also on the website: [Voice dictation](https://thegit.ai/docs/basics/voice-dictation)
 
 Talk to TheGitAI instead of typing. Your words appear in the message box as you speak, and nothing is sent until you press **Enter**.
+
+Using the desktop app? See [Voice dictation in TheGitAI Desktop](../desktop/voice-dictation.md).
 
 ## Turn it on
 
@@ -32,4 +34,4 @@ It detects the language you speak, and it writes code words such as file paths, 
 
 ## Privacy and usage
 
-TheGitAI never stores your recordings or their text. Each recording counts toward your plan's usage, like a request. The desktop app has its own [voice dictation](../desktop/voice-dictation.md).
+TheGitAI never stores your recordings or their text. Each recording counts toward your plan's usage, like a request.

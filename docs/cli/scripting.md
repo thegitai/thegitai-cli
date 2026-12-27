@@ -1,9 +1,9 @@
-# Run the CLI from a script
+# Run TheGitAI from a Script
 
-Also at [thegit.ai/docs/cli/scripting](https://thegit.ai/docs/cli/scripting)
+Also on the website: [Run TheGitAI from a Script](https://thegit.ai/docs/cli/scripting)
 
-Use `ai -p` (or `ai --print`) for a single coding request in a shell script,
-scheduled job, or CI. It works without a terminal. Sign in with `ai login` in a
+Use `ai -p` (or `ai --print`) to send TheGitAI a single coding request from a
+shell script, scheduled job, or CI. It works without a terminal. Sign in with `ai login` in a
 terminal as the user that will run the job, then run from the project directory.
 If the credentials are missing or expired, sign in again before retrying.
 
@@ -11,7 +11,7 @@ If the credentials are missing or expired, sign in again before retrying.
 
 Pass the prompt as one quoted argument. The final answer goes to stdout, and
 progress and diagnostics go to stderr. One-shot runs are ephemeral. Redirect
-both streams to keep a record.
+both streams to keep a record. For example:
 
 ```bash
 ai -p "Summarize the last three commits" --yes > summary.md 2> run.log
@@ -29,7 +29,7 @@ needs to enforce a test suite's own exit code, run that suite directly.
 
 Without `--yes`, the run stops at the first shell command, file edit, or other
 action that requires approval.
-Use `--yes` with requests you trust to run unattended.
+Use `--yes` with requests you trust to run unattended. For example:
 
 ```bash
 ai --print "Run the tests and summarize any failures" --yes
@@ -41,6 +41,8 @@ works. When the run exits, the CLI reports and stops any jobs it started that
 are still running.
 
 ## Choose the model and effort for a run
+
+Both are optional. For example:
 
 ```bash
 ai -p "Review the current diff for regressions" --yes --model "GPT-6.2 Sol" --effort deep

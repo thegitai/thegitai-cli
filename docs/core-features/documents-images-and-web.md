@@ -1,28 +1,33 @@
 # Documents, Images & Web
 
-Also at [thegit.ai/docs/core-features/documents-images-and-web](https://thegit.ai/docs/core-features/documents-images-and-web)
+Also on the website: [Documents, Images & Web](https://thegit.ai/docs/core-features/documents-images-and-web)
 
 TheGitAI can bring specifications, spreadsheets, screenshots, diagrams, and
 current public information into the same session as your source code.
 
 ## Documents
 
-The structured document reader supports:
+TheGitAI reads and edits PDF, Excel and Word files:
 
 | Format | Read | Edit |
 |--------|------|------|
-| PDF | Yes, with bounded page ranges | No |
-| XLSX | Yes, including workbook sheets | No |
-| DOCX | Yes, with bounded paragraph ranges | Yes, visible text replacement |
+| PDF | Yes, with bounded page ranges | Yes: change text, fill in forms, merge or remove pages, add page numbers |
+| Excel (XLSX) | Yes, including workbook sheets | Yes: values, rows, formulas, charts and formatting |
+| Word (DOCX) | Yes, with bounded paragraph ranges | Yes: text, tables, sections and formatting |
+
+For PDF and Excel files, and for bigger Word changes, TheGitAI runs a script on
+your computer. In Default mode it asks you first. To keep the original, ask
+TheGitAI to save the result as a new file.
 
 Normal source, text, Markdown, JSON, YAML, and configuration files use the
 regular file tools rather than the document reader.
 
-### Editing Word documents
+### Text changes in Word documents
 
-DOCX editing replaces visible text while preserving the document package. It
-can match text in paragraphs and tables, apply several replacements in one
-operation, and write either to the original path or a separate output path.
+For text changes, TheGitAI replaces the visible text and keeps the rest of the
+document as it is. It can match text in paragraphs and tables, apply several
+replacements in one operation, and write either to the original path or a
+separate output path.
 
 Before writing, the agent can validate the requested matches without changing
 the file. The terminal shows a preview for approval, and the result reports each
@@ -62,7 +67,8 @@ Ask the agent to create an image when you need an icon, mockup, illustration,
 banner, or other visual asset. The agent saves a PNG under TheGitAI's local
 state directory on your machine (for example `~/.local/state/thegitai/generated_images/`
 on Linux) and reports the file path. Each successful generation is billed as a
-metered usage charge on your account. A turn can generate at most five images.
+metered usage charge on your account. Without a plan, one message can generate at most
+five images; paid plans have no limit per message.
 Older generated files are cleaned up after about 30 days. Image generation is
 not available in Plan mode.
 

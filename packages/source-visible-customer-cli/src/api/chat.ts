@@ -68,7 +68,7 @@ import { collectLocalClock } from '../local-clock.js';
 import { describeSessionImageStore } from '../core/session-image-store.js';
 import { autoAttachImages } from '../core/image-path-extractor.js';
 import { formatTurnFailureMarker } from '../turn-failure-marker.js';
-import { browserExtensionSeen, releaseBrowserAfterTurn } from '../browser/session-bridge.js';
+import { releaseBrowserAfterTurn } from '../browser/session-bridge.js';
 import { withComputerTurn } from '../tools/computer.js';
 
 export class TurnCancelledError extends Error {
@@ -1220,7 +1220,7 @@ async function sendServerUserMessageInner({
 
     sessionImageStore: describeSessionImageStore(session.env) ?? undefined,
     imageAttachments: imageAttachmentsForServer(requestImageAttachments),
-    ...(session.maxToolStepsWasExplicit || !browserExtensionSeen(session.env)
+    ...(session.maxToolStepsWasExplicit
       ? { maxToolSteps: session.maxToolSteps }
       : {}),
     autoYes: session.autoYes,

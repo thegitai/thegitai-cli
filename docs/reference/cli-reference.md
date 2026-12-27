@@ -1,6 +1,6 @@
-# CLI Reference
+# TheGitAI CLI Reference
 
-Also at [thegit.ai/docs/reference/cli-reference](https://thegit.ai/docs/reference/cli-reference)
+Also on the website: [TheGitAI CLI Reference](https://thegit.ai/docs/reference/cli-reference)
 
 A complete reference for the `ai` command.
 
@@ -52,6 +52,8 @@ installing anything.
 
 ## MCP servers
 
+These are optional. Use them only if you want to connect a tool you already use.
+
 | Command | Description |
 |---------|-------------|
 | `ai mcp add <name> -- <command> [args...]` | Configure a local stdio server. |
@@ -68,7 +70,7 @@ and `-s user` / `--scope user`. Only user scope is supported.
 
 These commands work without a coding session or sign-in. Configuration applies
 to your user on this machine. See [MCP Servers](../core-features/mcp-servers.md)
-for Context7, Playwright, authentication and current limits.
+for example commands, authentication and current limits.
 
 ## Sessions
 
@@ -102,6 +104,7 @@ Used inside an interactive session:
 | `/mcp` | Check MCP connections and list available tools. |
 | `/about` | Show the installed version and platform information. |
 | `/usage` | Show account usage percentage and reset times. |
+| `/usage reset` | Use your free monthly reset of the 5-hour and weekly limits (Plus and Pro). |
 | `/model` | List supported models and pick one. |
 | `/model <id>` | Switch the active model without clearing history. |
 | `/resume` | Resume a saved session for this repo. |
@@ -114,6 +117,8 @@ Used inside an interactive session:
 | `/exit` | Quit the session. |
 
 ## Environment
+
+This is optional. TheGitAI works without setting it.
 
 | Variable | Description |
 |----------|-------------|

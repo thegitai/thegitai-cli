@@ -1,8 +1,8 @@
 # Keyboard & Mouse
 
-Also at [thegit.ai/docs/basics/keyboard-and-mouse](https://thegit.ai/docs/basics/keyboard-and-mouse)
+Also on the website: [Keyboard & Mouse](https://thegit.ai/docs/basics/keyboard-and-mouse)
 
-The terminal UI (TUI) supports a handful of keyboard and mouse interactions to
+TheGitAI's terminal UI (TUI) supports a handful of keyboard and mouse interactions to
 make working in the transcript feel natural.
 
 ## Keyboard
@@ -36,6 +36,8 @@ Run `/keybindings` to create `keybindings.json` and see where it is, then edit i
 | `backgroundJobs` | Open background jobs | Ctrl+B |
 | `notifications` | Turn desktop notifications on or off | Ctrl+G |
 | `pushToTalk` | Hold to dictate, once `/voice` is on ([Voice dictation](voice-dictation.md)) | Space |
+
+For example, this changes the keys for two actions:
 
 ```json
 { "cycleMode": "Ctrl+T", "backgroundJobs": ["Ctrl+B", "Alt+J"] }

@@ -29,6 +29,39 @@ export function redactConnectionStringCredentials(text: string): string {
   );
 }
 
+export function redactToolOutput(text: string): string {
+  return redactConnectionStringCredentials(text).replace(PEM_BLOCK_PATTERN, PRIVATE_KEY_REDACTION);
+}
+
+const KNOWN_KEY_PATTERN =
+  /\b(?:sk-[A-Za-z0-9_-]{20,}|github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}\b|AIza[0-9A-Za-z_-]{35})/g;
+const BEARER_TOKEN_PATTERN = /\b(Bearer[ \t]+)([A-Za-z0-9._~+/-]{16,}=*)/gi;
+const ENV_SECRET_ASSIGNMENT_PATTERN =
+  /(?<![A-Za-z0-9_$.])([A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?)[A-Z0-9_]*=)(["']?)([^\s"']{8,})/g;
+
+function looksLikeSecretValue(value: string): boolean {
+  if (value.startsWith('[REDACTED') || /^[$<%]/.test(value) || /[()[\]{}]/.test(value)) return false;
+  if (value === 'undefined' || /^[\d_.,:-]+$/.test(value)) return false;
+  if (/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(value)) return false;
+  return value.startsWith('eyJ') || !/^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+$/.test(value);
+}
+
+export function replaceSecretValues(text: string, replace: (value: string) => string): string {
+  return text
+    .replace(URL_CREDENTIALS_PATTERN, (match, prefix: string, password: string, at: string) =>
+      password.startsWith('[REDACTED') ? match : `${prefix}${replace(password)}${at}`,
+    )
+    .replace(KNOWN_KEY_PATTERN, (value) => replace(value))
+    .replace(BEARER_TOKEN_PATTERN, (_match, prefix: string, value: string) => prefix + replace(value))
+    .replace(ENV_SECRET_ASSIGNMENT_PATTERN, (match, prefix: string, quote: string, value: string) =>
+      looksLikeSecretValue(value) ? `${prefix}${quote}${replace(value)}` : match,
+    );
+}
+
+export function redactModelText(text: string): string {
+  return replaceSecretValues(redactToolOutput(text), () => VALUE_REDACTION);
+}
+
 function isSensitiveJsonKey(key: string): boolean {
   return SENSITIVE_JSON_KEY_PATTERN.test(key);
 }

@@ -1,10 +1,10 @@
 # Project Instructions
 
-Also at [thegit.ai/docs/core-features/project-instructions](https://thegit.ai/docs/core-features/project-instructions)
+Also on the website: [Project Instructions](https://thegit.ai/docs/core-features/project-instructions)
 
 Put the rules of your project in an `AGENTS.md` at the root of the repository:
 how to run the tests, what never to change, how commits and pull requests should
-look. TheGitAI follows them on every request.
+look. TheGitAI follows them on every request. The file is optional.
 
 ## What is loaded
 

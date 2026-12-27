@@ -8,10 +8,9 @@ import {
 } from './shell-diagnostics.js';
 import { ToolContext, ToolResponse } from './types.js';
 import { ensureSessionScratchDir } from '../scratch-dir.js';
+import { commandOutput, createCommandCapture } from '../tool-output.js';
 
 const DEFAULT_TIMEOUT = 5 * 60 * 1000;
-const MAX_OUTPUT_CHARS = 4000;
-const MAX_CAPTURE_CHARS = 1024 * 1024;
 const COMMAND_LABEL = 'node --input-type=module <script via stdin>';
 const MAX_APPROVAL_SCRIPT_CHARS = 4000;
 
@@ -30,23 +29,7 @@ interface NodeScriptResult {
   stderr: string;
   output: string;
   timedOut: boolean;
-}
-
-function appendCapturedText(current: string, chunk: string): string {
-  if (!chunk || current.length >= MAX_CAPTURE_CHARS) return current;
-  return current + chunk.slice(0, MAX_CAPTURE_CHARS - current.length);
-}
-
-function trimOutput(text: string): string {
-  if (!text) return '';
-  if (text.length <= MAX_OUTPUT_CHARS) return text;
-  const headSize = Math.floor(MAX_OUTPUT_CHARS * 0.2);
-  const tailSize = MAX_OUTPUT_CHARS - headSize;
-  return (
-    text.slice(0, headSize) +
-    `\n\n... (${text.length - headSize - tailSize} chars truncated) ...\n\n` +
-    text.slice(-tailSize)
-  );
+  captureTruncated: boolean;
 }
 
 function terminateChild(child: ChildProcess, signal: NodeJS.Signals): void {
@@ -66,13 +49,8 @@ function terminateChild(child: ChildProcess, signal: NodeJS.Signals): void {
   }
 }
 
-function buildOutput(
-  stdout: string,
-  stderr: string,
-  exitCode: number,
-): string {
-  if (exitCode === 0) return trimOutput(stdout.trim());
-  return trimOutput([stdout, stderr].filter(Boolean).join('\n').trim());
+function buildOutput(stdout: string, stderr: string): string {
+  return [stdout, stderr].filter(Boolean).join('\n').trim();
 }
 
 function executeNodeScript(
@@ -85,8 +63,8 @@ function executeNodeScript(
     : DEFAULT_TIMEOUT;
 
   return new Promise((resolve) => {
-    let stdout = '';
-    let stderr = '';
+    const stdoutCapture = createCommandCapture();
+    const stderrCapture = createCommandCapture();
     let timedOut = false;
     let settled = false;
     let timeoutTimer: NodeJS.Timeout | null = null;
@@ -113,12 +91,15 @@ function executeNodeScript(
       settled = true;
       if (timeoutTimer) clearTimeout(timeoutTimer);
       if (killTimer) clearTimeout(killTimer);
+      const stdout = stdoutCapture.text();
+      const stderr = stderrCapture.text();
       resolve({
         exitCode,
         stdout,
         stderr,
-        output: buildOutput(stdout, stderr, exitCode),
+        output: buildOutput(stdout, stderr),
         timedOut,
+        captureTruncated: stdoutCapture.truncated() || stderrCapture.truncated(),
       });
     };
 
@@ -132,17 +113,14 @@ function executeNodeScript(
 
     child.stdout?.on('data', (chunk: Buffer) => {
       const text = chunk.toString('utf-8');
-      stdout = appendCapturedText(stdout, text);
+      stdoutCapture.append(text);
     });
     child.stderr?.on('data', (chunk: Buffer) => {
       const text = chunk.toString('utf-8');
-      stderr = appendCapturedText(stderr, text);
+      stderrCapture.append(text);
     });
     child.on('error', (error: Error) => {
-      stderr = appendCapturedText(
-        stderr,
-        error.message ? `${error.message}\n` : '',
-      );
+      stderrCapture.append(error.message ? `${error.message}\n` : '');
       finish(1);
     });
     child.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
@@ -207,9 +185,8 @@ export async function runNodeScript(
     command: COMMAND_LABEL,
     exitCode: result.exitCode,
     timedOut: result.timedOut,
-    stdout: result.stdout,
-    stderr: result.stderr,
-    output: result.output,
+    ...(result.captureTruncated ? { captureTruncated: true } : {}),
+    ...commandOutput(result.output, ensureSessionScratchDir, 'run_node_script'),
     diagnostics: buildDeferredShellDiagnostics('run_node_script'),
   };
 }

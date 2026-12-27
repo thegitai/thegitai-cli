@@ -1,6 +1,6 @@
-# What It Can Do
+# What TheGitAI Can Do
 
-Also at [thegit.ai/docs/core-features/what-it-can-do](https://thegit.ai/docs/core-features/what-it-can-do)
+Also on the website: [What TheGitAI Can Do](https://thegit.ai/docs/core-features/what-it-can-do)
 
 TheGitAI is an AI coding agent that works through complete engineering tasks in
 your terminal. It combines repository intelligence, local file and shell tools,
@@ -11,14 +11,14 @@ For the visual product tour, see the [complete features page](https://thegit.ai/
 
 ## Connect external tools
 
-Add local or remote [MCP servers](mcp-servers.md) with `ai mcp add`.
-The active model can use their tools during a task - for example, Context7 for
-library documentation or Playwright for browser testing. `/mcp` shows connections
-and available tools. Default mode asks before calls; Plan mode blocks them.
+This is optional. If you already use a tool that has an
+[MCP server](mcp-servers.md), add it with `ai mcp add` and the
+agent can use it during a task. `/mcp` shows connections and available tools.
+Default mode asks before calls; Plan mode blocks them.
 
 ## Teach it your workflows
 
-Write a [skill](skills.md): a folder with a `SKILL.md` that
+This is optional too. Write a [skill](skills.md): a folder with a `SKILL.md` that
 describes a repeatable task, plus any reference files or scripts it needs.
 TheGitAI uses a skill when a request matches it, or when you type `/<name>`.
 `/skills` lists them and `/skills add` installs one from GitHub or a folder.
@@ -98,8 +98,8 @@ session ends.
 
 Not every engineering input is a source file:
 
-- **Documents** - read PDF, XLSX, and DOCX files. Edit visible text in DOCX
-  documents, including table content, with a reviewable replacement preview.
+- **Documents** - read and edit PDF, Word and Excel files. For example, fill in
+  a PDF form, add a chart to a spreadsheet, or add a table to a Word document.
 - **Images** - attach PNG, JPEG, GIF, or WebP images from the clipboard or by
   typing a file path. Vision-capable models can inspect screenshots, diagrams,
   UI states, and visual error output.
@@ -132,9 +132,8 @@ OpenAI, Anthropic, Google, xAI, DeepSeek, Moonshot AI, Z.ai, MiniMax, and
 Thinking Machines. Each
 entry is selected for serious coding work, with complementary tradeoffs in speed,
 depth, and cost.
-Only one model is active at a time. You can switch it mid-session without
-clearing your conversation, and you do not need to provide separate provider
-API keys.
+Only one model is active at a time, and you can switch freely mid-session
+without clearing your conversation.
 
 See [Models](models.md) for Auto and how to switch.
 

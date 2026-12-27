@@ -26,7 +26,7 @@ export interface SlashCommandOption {
 export const SLASH_COMMANDS: SlashCommandOption[] = [
   { command: '/model', description: 'Choose a model and project reasoning effort' },
   { command: '/help', description: 'Show available chat commands' },
-  { command: '/usage', description: 'Show account usage percentage and reset times' },
+  { command: '/usage', description: 'Show account usage and reset times; /usage reset uses your free reset' },
   {
     command: '/resume',
     description: 'Open the session picker to resume a previous session',

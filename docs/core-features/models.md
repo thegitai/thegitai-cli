@@ -1,21 +1,20 @@
-# Models
+# Models in TheGitAI
 
-Also at [thegit.ai/docs/core-features/models](https://thegit.ai/docs/core-features/models)
+Also on the website: [Models in TheGitAI](https://thegit.ai/docs/core-features/models)
 
-The model picker is a curated frontier coding shortlist spanning models from
+TheGitAI's model picker is a curated frontier coding shortlist spanning models from
 OpenAI, Anthropic, Google, xAI, DeepSeek, Moonshot AI, Z.ai, MiniMax, and
 Thinking Machines. Each
 entry is selected for serious coding work, with complementary tradeoffs in speed,
 depth, and cost.
-Only one model is active at a time. You can switch it mid-session without
-clearing your conversation, and you do not need to provide separate provider
-API keys.
+Only one model is active at a time, and you can switch freely mid-session
+without clearing your conversation.
 
 Compare them all by intelligence, speed and cost on the [models page](https://thegit.ai/models).
 
 ## Auto
 
-Auto picks for you, and new installs start on it:
+Auto picks for you, and new installs on a paid plan start on it:
 
 - **Auto (Cost Efficient)** - picks the best model for each task while using allowance efficiently.
 - **Auto (Fastest)** - prioritizes speed while maintaining reliable coding performance.
@@ -36,4 +35,4 @@ one CLI process. See [Run the CLI from a script](../cli/scripting.md).
 
 ## Plans
 
-Kimi K3.1 Pro, Inkling 2 Small and GLM 5.4 are available on every plan, including Free. GPT-6.2 Astra, Claude Sonnet 5.5, Claude Opus 5.5, Claude Fable 5.2, Gemini 4 Neon and Gemini 4 Hydrogen need Plus or Pro. See [pricing](https://thegit.ai/pricing).
+Every paid plan includes every model and the three Auto options above. Without a plan, an account runs on **Auto**, which picks one model for each session; the other rows show as needing a paid plan. See [pricing](https://thegit.ai/pricing).

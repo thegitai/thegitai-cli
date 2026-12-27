@@ -1,6 +1,6 @@
 # Background Jobs
 
-Also at [thegit.ai/docs/core-features/background-jobs](https://thegit.ai/docs/core-features/background-jobs)
+Also on the website: [Background Jobs](https://thegit.ai/docs/core-features/background-jobs)
 
 Some commands are meant to keep running - a dev server, a file watcher, a
 `build --watch`, a local API. TheGitAI runs these as **background jobs**, so the
@@ -10,7 +10,7 @@ A session can keep up to **eight** jobs running at once.
 
 When a task needs a long-running process - *"start the dev server and open the
 home page"*, *"run the watcher and keep iterating"*, *"boot the API and hit the
-health endpoint"* - the agent launches it as a managed job, gives it a short id
+health endpoint"* - TheGitAI launches it as a managed job, gives it a short id
 like `bg_1`, and continues right away. The process keeps running in the
 background, and the agent can check its output whenever it needs to. So can you.
 The agent is also notified when a managed job exits, so an unexpected server
@@ -86,7 +86,7 @@ is not available in read-only Plan mode. Commands that need an interactive
 `sudo` password run in the foreground instead.
 
 > [!TIP]
-> Ask for the whole loop in one message - *"start the dev server, then check the
+> Ask for the full flow in one message - *"start the dev server, then check the
 > homepage renders and fix anything that looks off"* - and the agent will launch
 > the server as a background job, work against it live, and wrap it up when the
 > task is done.

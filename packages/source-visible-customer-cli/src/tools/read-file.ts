@@ -10,6 +10,8 @@ import {
   looksLikeEditableDotenv,
   shouldUseSecretFilePreview,
 } from '../secret-preview.js';
+import { movedStatePath } from '../client-state.js';
+import { isSessionStorePath } from '../core/session-image-store.js';
 import { readProjectFile } from '../patcher.js';
 import { isWithinSessionScratchDir } from '../scratch-dir.js';
 import { repairFilePath } from './path-suggest.js';
@@ -24,10 +26,24 @@ import { readFileRange } from '../utils.js';
 import { ToolContext, ToolResponse } from './types.js';
 import { IMAGE_MIME_BY_EXT } from '../core/image-limits.js';
 import { readImageFile } from './read-image-file.js';
+import { getGeneratedImagesDir } from './save-generated-image.js';
 import { isSkillsRelativePath } from '../skills/discovery.js';
 
 const MAX_FILE_READ_CHARS = 12000;
 const DOCUMENT_EXTENSIONS = new Set(['.pdf', '.xlsx', '.docx']);
+
+function isChatImagePath(rootDir: string, filePath: string): boolean {
+  const resolved = path.resolve(rootDir, filePath);
+  return (
+    Boolean(IMAGE_MIME_BY_EXT[path.extname(resolved).toLowerCase()]) &&
+    (isSessionStorePath(resolved) || path.dirname(resolved) === getGeneratedImagesDir())
+  );
+}
+
+function currentImagePath(rootDir: string, filePath: string): string {
+  const moved = movedStatePath(filePath);
+  return isChatImagePath(rootDir, moved) ? moved : filePath;
+}
 
 export async function readFile(
   context: ToolContext | string,
@@ -39,7 +55,7 @@ export async function readFile(
 ): Promise<ToolResponse> {
   const rootDir = typeof context === 'string' ? context : context.rootDir;
   const safety = typeof context === 'string' ? undefined : context.safety;
-  const filePath = repairFilePath(rootDir, String(args.filePath ?? '').trim());
+  const filePath = repairFilePath(rootDir, currentImagePath(rootDir, String(args.filePath ?? '').trim()));
   if (!filePath) {
     return { ok: false, error: 'filePath is required' };
   }
@@ -54,7 +70,12 @@ export async function readFile(
     };
   }
 
-  if (projectPath && shouldIgnoreArtifactPath(projectPath) && !isSkillsRelativePath(projectPath)) {
+  if (
+    projectPath &&
+    shouldIgnoreArtifactPath(projectPath) &&
+    !isSkillsRelativePath(projectPath) &&
+    !isChatImagePath(rootDir, filePath)
+  ) {
     return {
       ok: false,
       error: 'This path is not permitted.',

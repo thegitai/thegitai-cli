@@ -96,11 +96,7 @@ export function browserRuntimeDir(
   platform: NodeJS.Platform = process.platform,
 ): string {
   if (platform === 'win32') {
-    const local = env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local');
-
-
-
-    return path.join(env.THEGITAI_HOME ?? path.join(local, 'thegitai'), 'browser');
+    return path.join(env.THEGITAI_HOME ?? path.join(env.USERPROFILE || os.homedir(), '.thegitai'), 'browser');
   }
   const runtime = env.XDG_RUNTIME_DIR;
   if (runtime && path.isAbsolute(runtime)) {

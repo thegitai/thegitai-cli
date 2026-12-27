@@ -1,18 +1,18 @@
 import { createHash } from 'node:crypto';
 import {
   closeSync,
-  existsSync,
   mkdirSync,
   openSync,
   readdirSync,
   readFileSync,
   renameSync,
   rmSync,
+  lstatSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import type { MemoryScope, MemoryTopic, MemoryTopicType } from '../api/contracts.js';
+import type { MemoryScope, MemoryTopic, MemoryTopicRef, MemoryTopicType } from '../api/contracts.js';
 import { getClientStateDir } from '../client-state.js';
 import { localTimestamp } from '../local-clock.js';
 import { getSessionProjectKey } from '../project-key.js';
@@ -21,9 +21,7 @@ export const MEMORY_ENTRY_MAX_CHARS = 1_000;
 export const MEMORY_TOPIC_MAX_CHARS = 12_000;
 export const MEMORY_MAX_TOPICS_PER_SCOPE = 100;
 const DESCRIPTION_MAX_CHARS = 200;
-const REQUEST_BODY_BUDGET_CHARS = 60_000;
 const INDEX_FILE = 'INDEX.md';
-const LEGACY_FILE = 'memories.json';
 const TYPES: readonly MemoryTopicType[] = ['preference', 'correction', 'fact', 'decision'];
 const LOCK_WAIT_MS = 5_000;
 const LOCK_STALE_MS = 10_000;
@@ -108,8 +106,8 @@ function nameFromSentence(text: string): string {
   return words.join(' ');
 }
 
-export function memoryBodyVersion(body: unknown): string {
-  return createHash('sha256').update(String(body ?? '').trim()).digest('hex').slice(0, 16);
+export function memoryEntryId(scope: MemoryScope, name: string, entry: string): string {
+  return createHash('sha256').update(JSON.stringify([scope, name, entry.trim()])).digest('hex').slice(0, 16);
 }
 
 function entryText(block: string): string {
@@ -184,7 +182,7 @@ function readScope(scope: MemoryScope, rootDir: string, env: NodeJS.ProcessEnv):
     if (!file.endsWith('.md') || file === INDEX_FILE) continue;
     const filePath = path.join(folder, file);
     try {
-      const stat = statSync(filePath);
+      const stat = lstatSync(filePath);
       if (!stat.isFile()) continue;
       topics.push(parseTopic(file.slice(0, -3), scope, readFileSync(filePath, 'utf8'), stat.mtime));
     } catch {
@@ -211,90 +209,45 @@ function writeIndex(folder: string, topics: MemoryTopic[]): void {
   writeText(path.join(folder, INDEX_FILE), ['# Memory', '', ...lines, ''].join('\n'));
 }
 
-function uniqueName(base: string, taken: Set<string>): string {
-  let name = base;
-  for (let n = 2; taken.has(name); n += 1) name = `${base}-${n}`;
-  return name;
-}
-
-function migrateLegacyNotes(scope: MemoryScope, rootDir: string, env: NodeJS.ProcessEnv): void {
-  const folder = memoryFolder(scope, rootDir, env);
-  const legacyPath = path.join(folder, LEGACY_FILE);
-  if (!existsSync(legacyPath)) return;
-  withMemoryLock(env, () => {
-    let notes: unknown;
-    try {
-      notes = JSON.parse(readFileSync(legacyPath, 'utf8'));
-    } catch {
-      return;
-    }
-    const topics = readScope(scope, rootDir, env);
-    const taken = new Set(topics.map((topic) => topic.name));
-    for (const item of Array.isArray(notes) ? notes : []) {
-      const record = (item ?? {}) as Record<string, unknown>;
-      const text = oneLine(record.text, MEMORY_ENTRY_MAX_CHARS);
-      if (!text) continue;
-      const created = validTime(String(record.createdAt ?? '')) || localTimestamp();
-      const name = uniqueName(topicNameFrom(nameFromSentence(text)), taken);
-      taken.add(name);
-      const topic: MemoryTopic = {
-        name,
-        scope,
-        description: oneLine(text.split(/(?<=[.!?])\s/)[0]),
-        type: 'fact',
-        created,
-        updated: validTime(String(record.updatedAt ?? '')) || created,
-        body: `${entryStamp(created)}: ${text}`,
-      };
-      writeText(topicFile(folder, name), renderTopic(topic));
-      topics.push(topic);
-    }
-    writeIndex(folder, topics);
-    rmSync(legacyPath, { force: true });
-  });
-}
-
 export function listMemoryTopics(
   rootDir: string,
   env: NodeJS.ProcessEnv = process.env,
 ): MemoryTopic[] {
-  const scoped = (scope: MemoryScope) => {
-    try {
-      migrateLegacyNotes(scope, rootDir, env);
-    } catch {
-    }
-    return readScope(scope, rootDir, env).sort(byNewest);
-  };
-  return [...scoped('project'), ...scoped('personal')];
+  return [...readScope('project', rootDir, env).sort(byNewest), ...readScope('personal', rootDir, env).sort(byNewest)];
 }
 
-export function isMemoryEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+function enabledAt(file: string): boolean {
   try {
-    return JSON.parse(readFileSync(settingsFile(env), 'utf8'))?.enabled !== false;
-  } catch {
-    return true;
+    return JSON.parse(readFileSync(file, 'utf8'))?.enabled === true;
+  } catch (error: any) {
+    return error?.code === 'ENOENT';
   }
 }
 
-export function setMemoryEnabled(enabled: boolean, env: NodeJS.ProcessEnv = process.env): void {
-  writeText(settingsFile(env), `${JSON.stringify({ enabled }, null, 2)}\n`);
+function projectSettingsFile(rootDir: string, env: NodeJS.ProcessEnv): string {
+  return path.join(memoryFolder('project', rootDir, env), 'settings.json');
+}
+
+export function isProjectMemoryEnabled(rootDir: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return enabledAt(projectSettingsFile(rootDir, env));
+}
+
+export function isMemoryEnabled(env: NodeJS.ProcessEnv = process.env, rootDir?: string): boolean {
+  return enabledAt(settingsFile(env)) && (!rootDir || isProjectMemoryEnabled(rootDir, env));
+}
+
+export function setMemoryEnabled(enabled: boolean, env: NodeJS.ProcessEnv = process.env, rootDir?: string): void {
+  const file = rootDir ? projectSettingsFile(rootDir, env) : settingsFile(env);
+  writeText(file, JSON.stringify({ enabled }) + '\n');
 }
 
 export function collectMemoryRequest(
   rootDir: string,
   env: NodeJS.ProcessEnv = process.env,
-): { memoryTopics?: MemoryTopic[] } {
-  if (!isMemoryEnabled(env)) return {};
-  let budget = REQUEST_BODY_BUDGET_CHARS;
-  const topics = listMemoryTopics(rootDir, env)
-    .sort(byNewest)
-    .map((topic) => {
-      const body = (topic.body ?? '').slice(0, MEMORY_TOPIC_MAX_CHARS);
-      if (body.length > budget) return { ...topic, body: undefined };
-      budget -= body.length;
-      return { ...topic, body };
-    });
-  return { memoryTopics: topics };
+): { memoryTopics?: MemoryTopicRef[] } {
+  if (!isMemoryEnabled(env, rootDir)) return {};
+  const memoryTopics = listMemoryTopics(rootDir, env).map(({ scope, name, type }) => ({ scope, name, type }));
+  return { memoryTopics };
 }
 
 export function addMemoryEntry({
@@ -305,8 +258,6 @@ export function addMemoryEntry({
   text: rawText,
   description,
   type,
-  body: rewrittenBody,
-  basedOn,
 }: {
   rootDir: string;
   env?: NodeJS.ProcessEnv;
@@ -315,8 +266,6 @@ export function addMemoryEntry({
   text: unknown;
   description?: unknown;
   type?: unknown;
-  body?: unknown;
-  basedOn?: unknown;
 }): MemorySaveResult {
   const text = oneLine(rawText, Number.MAX_SAFE_INTEGER);
   if (!text) return { ok: false, error: 'A memory needs some text.' };
@@ -326,7 +275,6 @@ export function addMemoryEntry({
   const scope: MemoryScope = rawScope === 'personal' ? 'personal' : 'project';
   const folder = memoryFolder(scope, rootDir, env);
   try {
-    migrateLegacyNotes(scope, rootDir, env);
     return withMemoryLock(env, (): MemorySaveResult => {
       const topics = readScope(scope, rootDir, env);
       const requested = String(rawTopic ?? '').trim();
@@ -351,14 +299,11 @@ export function addMemoryEntry({
         updated: now,
         body: '',
       };
-      const replacement =
-        typeof rewrittenBody === 'string' && rewrittenBody.trim() && existing && basedOn === memoryBodyVersion(existing.body)
-          ? rewrittenBody.trim()
-          : null;
-      const before = replacement ?? base.body ?? '';
-      const duplicate = before.split(/\n\s*\n/).some((block) => entryText(block) === text);
-      if (duplicate && replacement === null) return { ok: true, topic: base, entry, created: false };
-      const body = duplicate ? before : before ? `${before}\n\n${entry.at}: ${text}` : `${entry.at}: ${text}`;
+      const before = base.body ?? '';
+      if (before.split(/\n\s*\n/).some((block) => entryText(block) === text)) {
+        return { ok: true, topic: base, entry, created: false };
+      }
+      const body = [before, `${entry.at}: ${text}`].filter(Boolean).join('\n\n');
       if (body.length > MEMORY_TOPIC_MAX_CHARS) {
         return {
           ok: false,
@@ -373,6 +318,57 @@ export function addMemoryEntry({
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+export function reviseMemoryEntry({
+  rootDir,
+  env = process.env,
+  scope,
+  name,
+  entryId,
+  action,
+  text,
+}: {
+  rootDir: string;
+  env?: NodeJS.ProcessEnv;
+  scope: MemoryScope;
+  name: string;
+  entryId: string;
+  action: 'replace' | 'remove';
+  text?: string;
+}): void {
+  const replacement = oneLine(text, Number.MAX_SAFE_INTEGER);
+  if (action === 'replace' && (!replacement || replacement.length > MEMORY_ENTRY_MAX_CHARS)) {
+    throw new Error('A replacement needs between 1 and 1,000 characters.');
+  }
+  withMemoryLock(env, () => {
+    const topics = readScope(scope, rootDir, env);
+    const original = topics.find((topic) => topic.name === name);
+    const entries = original?.body?.split(/\n\s*\n/) ?? [];
+    const matches = entries.filter((entry) => memoryEntryId(scope, name, entry) === entryId);
+    if (!original || matches.length !== 1) {
+      throw new Error('Memory entry missing, ambiguous or changed. Recall the topic again.');
+    }
+    const updated = localTimestamp();
+    const remaining = entries.filter((entry) => entry !== matches[0]);
+    if (action === 'replace' && !remaining.some((entry) => entryText(entry) === replacement)) {
+      remaining.push(`${entryStamp(updated)}: ${replacement}`);
+    }
+    const folder = memoryFolder(scope, rootDir, env);
+    const otherTopics = topics.filter((topic) => topic.name !== name);
+    if (!remaining.length) {
+      rmSync(topicFile(folder, name));
+      writeIndex(folder, otherTopics);
+      return;
+    }
+    const body = remaining.join('\n\n');
+    if (body.length > MEMORY_TOPIC_MAX_CHARS) throw new Error('The revised topic is too long.');
+    const derived = oneLine(entryText(matches[0]!).split(/(?<=[.!?])\s/)[0]);
+    const description = original.description === derived ? name : original.description;
+    const revised = { ...original, description, updated, body };
+    writeText(topicFile(folder, name), renderTopic(revised));
+    writeIndex(folder, [...otherTopics, revised]);
+  });
 }
 
 function findTopic(
@@ -463,6 +459,10 @@ export function searchMemoryTopics(
   limit = 5,
 ): MemoryTopic[] {
   const topics = listMemoryTopics(rootDir, env);
+  const key = query.trim();
+  if (/^(project|personal)\//.test(key)) {
+    return topics.filter((topic) => topic.scope + '/' + topic.name === key);
+  }
   const terms = oneLine(query, 500).toLowerCase().split(' ').filter((term) => term.length > 1);
   if (terms.length === 0) return topics.slice(0, limit);
   return topics

@@ -1,6 +1,6 @@
 # Authentication
 
-Also at [thegit.ai/docs/getting-started/authentication](https://thegit.ai/docs/getting-started/authentication)
+Also on the website: [Authentication](https://thegit.ai/docs/getting-started/authentication)
 
 TheGitAI authenticates through the website. Website and CLI login tokens expire
 after 48 hours without an authenticated request. Active use extends that rolling
@@ -17,10 +17,16 @@ sign-in screen first and then starts your session. `ai login` does the same
 thing, and when you are already signed in it simply starts the session.
 
 The sign-in screen opens your browser to the TheGitAI website, where you sign
-in or create an account. After you approve the device, your terminal is signed
+in or create an account. A new account is created once you enter the 6-digit
+code we email you, which is valid for 15 minutes. After you approve the device, your terminal is signed
 in automatically - the CLI never asks for or handles your password. The client
 stores a local auth token on your machine until you sign out, the token is
 revoked, or it expires after 48 hours of inactivity.
+
+On the Free plan, a login works only on the install and computer where you
+signed in. If you copy it to another computer or container, TheGitAI signs it
+out everywhere and asks you to sign in again. To use TheGitAI on another
+computer, run `ai` there and sign in.
 
 If authentication expires during any CLI request, TheGitAI removes the invalid
 credential and asks you to sign in again.

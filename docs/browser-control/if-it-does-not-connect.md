@@ -1,10 +1,10 @@
 # If Browser Control Does Not Connect
 
-Also at [thegit.ai/docs/browser-control/if-it-does-not-connect](https://thegit.ai/docs/browser-control/if-it-does-not-connect)
+Also on the website: [If Browser Control Does Not Connect](https://thegit.ai/docs/browser-control/if-it-does-not-connect)
 
 The popup tells you which half is missing. If it says TheGitAI is not installed
-on this computer, the terminal app is not there yet or has never been run -
-install it and run `ai` once. The CLI registers the local connection on every
+on this computer, neither the CLI nor the desktop app has been opened here yet.
+Install either one and open it once. The CLI registers the local connection on every
 interactive launch, and the desktop app every time it opens, so it repairs
 itself.
 

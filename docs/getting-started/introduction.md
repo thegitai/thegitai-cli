@@ -1,10 +1,12 @@
-# Introduction
+# Introduction to TheGitAI
 
-Also at [thegit.ai/docs/getting-started/introduction](https://thegit.ai/docs/getting-started/introduction)
+Also on the website: [Introduction to TheGitAI](https://thegit.ai/docs/getting-started/introduction)
 
-TheGitAI is an AI coding agent with a CLI and a desktop app. Give it the outcome you want: it can investigate the repository, change code across
-files, run the real project, keep services alive, verify the result, update the
-documentation, and explain what is ready to review.
+TheGitAI is a next-gen multimodal AI coding agent across CLI, desktop app, and
+Chrome for Linux, macOS, and Windows. Give it the outcome you want: it
+understands complex codebases, ships multi-file features, runs your project and
+background services, verifies real changes, and extends into your signed-in
+browser and native desktop applications.
 
 The session stays anchored to the repository in your current directory. Local
 repository search, file edits, shell commands, approvals, and recovery run on
@@ -19,14 +21,17 @@ repository search, file edits, shell commands, approvals, and recovery run on
 > npm i -g @thegitai/cli
 > cd your-project && ai
 > ```
+>
+> `your-project` is an example. Use the name of your own project folder. The CLI
+> needs [Node.js 22 or newer](https://nodejs.org/en/download).
 
 Prefer a window? [Install the desktop app](../desktop/install-the-desktop-app.md)
-and open a project there with the same account.
+and open a project there with the same account. It doesn't need Node.js.
 
 ## Ask for the finished outcome
 
 You do not need to decompose a task into a chain of tiny prompts. Start with the
-result and the evidence you expect:
+result and the evidence you expect. For example:
 
 ```text
 Trace the failing signup test, fix the underlying validation, run the focused
@@ -49,8 +54,8 @@ In one session, TheGitAI can:
   background processes in the real project environment.
 - **Verify** - run tests, builds, linters, typecheckers, and final-diff checks as
   evidence for the handoff.
-- **Work beyond source** - read PDFs, spreadsheets, and Word documents; edit
-  visible DOCX text; inspect screenshots; and fetch public web pages.
+- **Work beyond source** - read and edit PDF, Word and Excel files; inspect
+  screenshots; and fetch public web pages.
 - **Reach past the repository** - work in the Chrome you are already signed in
   to, use apps on your computer, call tools from your MCP servers, and follow the skills you teach it.
 - **Stay controllable** - ask for approval, operate read-only in Plan mode, undo
