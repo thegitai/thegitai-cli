@@ -4,7 +4,7 @@ Also at [thegit.ai/docs/desktop/install-the-desktop-app](https://thegit.ai/docs/
 
 See the [desktop overview](overview.md) for a video and a tour of the app.
 
-The desktop app is in beta. It is the same AI coding agent as the
+The desktop app is the same AI coding agent as the
 [CLI](../getting-started/installation.md), with the same account and plan, in
 its own window.
 
@@ -23,17 +23,17 @@ curl -fsSL https://thegit.ai/desktop/install | bash
 
 ## Windows
 
-Paste this in PowerShell:
+Paste this in PowerShell. If it asks about terms, press **Y**:
 
 ```powershell
-curl.exe -fLO https://thegit.ai/desktop/TheGitAI-Setup.exe; .\TheGitAI-Setup.exe
+winget install TheGitAI -s msstore
 ```
 
-It downloads the installer into the current folder and runs it. TheGitAI
-installs, opens, and appears in the Start menu. Windows 10 and 11, 64-bit.
+Or get TheGitAI from the
+[Microsoft Store](https://apps.microsoft.com/detail/9N3Q8W5M44D4).
 
-You can also download the installer from the [download page](https://thegit.ai/download). If
-Windows says it protected your PC, choose **More info**, then **Run anyway**.
+Both install the same app. It appears in the Start menu, and the Store keeps it
+up to date. Windows 10 and 11, 64-bit.
 
 ## Sign in
 

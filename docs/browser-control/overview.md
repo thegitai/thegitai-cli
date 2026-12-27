@@ -1,17 +1,10 @@
-# Browser Control
+# Let an AI Agent Control Your Browser
 
 Also at [thegit.ai/docs/browser-control/overview](https://thegit.ai/docs/browser-control/overview)
 
 [![TheGitAI Browser Control](https://img.youtube.com/vi/yFbGC5r9WbY/maxresdefault.jpg)](https://youtu.be/yFbGC5r9WbY)
 
-Most of what a coding agent does needs no browser at all. This is for the part
-that does - the cloud console, the dashboard, the admin panel, and everything
-else that has no API to call and no way in from the outside.
-
-TheGitAI works in the CLI and desktop app. With the **TheGitAI
-Chrome extension** installed, it can also work in the Chrome you already have
-open, signed in as you already are. There is no second browser, no separate
-sign-in, and no API key standing in for you.
+**Browser Control** lets the agent work in your own Chrome. The official **TheGitAI Chrome extension** connects both the CLI and the desktop app directly to the Chrome browser you already have open, signed in as you. Operate cloud consoles, verify authenticated app flows, inspect admin dashboards, or extract structured data from sites with no export button - all scoped to an isolated tab group with no separate browser profile or credential export required.
 
 ## What this is not
 

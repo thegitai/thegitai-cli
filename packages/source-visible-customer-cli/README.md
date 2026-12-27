@@ -12,7 +12,9 @@ This package is the CLI. The same agent is also available as a
   `ai -p`. Capture the final answer and check the exit status.
 - **Your repository and shell** - literal, regex and natural-language code
   search, multi-file edits, shell commands, tests, builds and diagnostics, with
-  up to six independent lookups running at once.
+  up to six independent lookups running at once. For long command logs and
+  search results, the CLI keeps a local copy in session scratch so the agent
+  can inspect omitted lines without repeating the operation.
 - **Your live stack** - up to eight dev servers, watchers and local APIs keep
   running in the background while it reproduces a bug and reads the logs.
 - **Your signed-in Chrome** - with the TheGitAI Chrome extension it works in the
@@ -25,7 +27,7 @@ This package is the CLI. The same agent is also available as a
 - **MCP servers** - connect local or remote MCP servers with `ai mcp add`.
 - **Memory and project rules** - it remembers your corrections and preferences
   between sessions, in files on your computer, and follows your `AGENTS.md` on
-  every request.
+  every request. You can pause memory for any project.
 - **Git and pull requests** - it reads history and diffs, commits on a branch,
   and opens and reviews pull requests with the GitHub CLI.
 - **Beyond source code** - reads PDF, Word and Excel files, edits Word
@@ -33,6 +35,9 @@ This package is the CLI. The same agent is also available as a
   the web.
 - **Voice dictation** - run `/voice`, then hold Space and talk. Your words appear in the prompt as you speak, and nothing is sent until you press Enter.
 - **Keyboard shortcuts** - open `/keybindings` to edit the keys for mode switching, image paste, background jobs, notifications, and dictation. Saved changes apply in the current session.
+- **Holiday look** - from December 15 to 30 a new session opens on a small Christmas
+  tree drawn as a commit graph, and on December 31 and January 1 the new year lands
+  as a commit.
 - **Steering and recovery** - send corrections while it works, switch between
   Default, Bypass all permissions and Plan modes, and undo an edit, a turn or a
   file, or restore a checkpoint.
@@ -97,12 +102,21 @@ remain in the transcript. Usage updates arrive when a turn starts and after
 usage is saved during and at the end of the turn. An exhausted allowance still
 shows `Usage limit reached`.
 
+Plus and Pro include one free usage reset each billing month (Lite and Ultra
+have none). `/usage reset`
+clears your 5-hour and weekly limits so you can keep working; your monthly
+allowance stays the same. Run it once to see what it does and again to confirm.
+`/usage` shows whether this month's reset is still available.
+
 A request your account cannot run right now, such as one for a model your plan
 does not include or one sent after an allowance is used up, is refused before
 it starts. The CLI shows why, with the reset time and, where an upgrade would
-help, a link to the plans page. The refused request is put back in the input
-box so you can switch models and send it again, and it is not saved to the
-session.
+help, the plans above yours with their prices. On a free account that notice
+also offers checkout: press **Enter** on the request it puts back to open it,
+then press **Enter** again once you have paid to finish the task. The 80% and
+95% notices name Plus and Pro, with 50% off your first payment if you have
+never had Plus, Pro or Ultra. The refused request is put back in the input box, and it
+is not saved to the session.
 
 Interactive sessions use a terminal on stdin and stdout. Saved history stays
 local to the repo. Continuing a session through the service requires the
@@ -153,8 +167,9 @@ In short terminals, the list scrolls around the highlighted model and shows how
 many models are above and below. Use **PageUp / PageDown** to move a page, or
 **Home / End** to reach the first or last model. Effort controls stay visible.
 A model your plan does not include stays in the list, grayed out with the
-reason, and **Enter** does not select it.
-On Plus or Pro, the footer names the plan after **TheGitAI**.
+reason, and **Enter** does not select it. Every paid plan (Lite, Plus, Pro and
+Ultra) has every model; a free account runs on **Auto**, which picks the model
+for each session. On a paid plan, the footer names it after **TheGitAI**.
 The picker shows a model's effort beside its name when it is not Default, and
 the footer always shows it. The footer labels
 agent mode separately as `Mode: ...`; narrow terminals place it on the next
@@ -251,7 +266,7 @@ ai mcp add-json local-tools '{"command":"my-mcp-server","args":[],"env":{}}'
 Configuration is saved for your user on this machine, in `mcp.json` under the
 TheGitAI state directory. `ai mcp list` prints the exact path. On Linux and macOS,
 the default is `~/.local/state/thegitai/mcp.json` (or under `XDG_STATE_HOME`);
-on Windows it is `%LOCALAPPDATA%\thegitai\mcp.json`. The file uses an
+on Windows it is `%USERPROFILE%\.thegitai\mcp.json`. The file uses an
 `mcpServers` object keyed by server name; each
 entry accepts `disabled` and an optional `timeout` in milliseconds (1,000–300,000,
 default 60,000). The CLI does not load project `.mcp.json` files.
@@ -336,10 +351,17 @@ preference, or make a decision the code does not show, it saves the lesson
 without being asked, and a short "Memory updated" line says so. Memory is a set
 of topics, one Markdown file each with a dated entry for every lesson, per
 project or personal for every project. It stays on your computer and is never
-stored on our servers, and only the topics that apply to a request are used.
-`/memory` lists your topics and where they live, `/memory show <n>` and
-`/memory delete <n>` show or remove one, and `/memory off` turns memory off. The
-files can also be edited in any text editor.
+stored on our servers.
+
+When something changes, tell it, and it updates or forgets just that entry and
+keeps the rest of the topic.
+
+Use `/memory` to list topics, `/memory show <n>` to read one and
+`/memory delete <n>` to remove one. You can also edit the files directly.
+`/memory project off` pauses both personal and project memory here.
+`/memory project on` restores it if memory is enabled globally.
+`/memory off` and `/memory on` control all projects. Turning memory off
+keeps your files and existing chat history.
 
 ## Project instructions
 

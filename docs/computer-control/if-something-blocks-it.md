@@ -6,7 +6,7 @@ TheGitAI stops and tells you exactly what to do. You do not need to work it out 
 
 | What is in the way | What to do |
 | --- | --- |
-| It is not installed | Run the [install command](overview.md#install), then start a new TheGitAI session. |
+| It is not installed | Run the [install command](overview.md#install), then ask again in the same chat. |
 | Your screen is locked | Unlock it and ask again. On Linux, background mode works while it is locked. |
 | GNOME has not loaded the extension | Log out and back in once, or restart if that does not load it. Background mode works without it. |
 | A macOS permission is missing | Switch it on in the System Settings page TheGitAI opened, then ask again. |

@@ -1,6 +1,8 @@
+import type { AccountPlan, PlanOffer } from './contracts.js';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DEFAULT_THEGITAI_HOST } from './default-host.js';
+import { getDeviceId } from '../device-id.js';
 import { getInstallId } from '../install-id.js';
 
 export interface AuthorizedServerConfig {
@@ -12,6 +14,7 @@ export const TRACE_ID_HEADER = 'x-thegitai-trace-id';
 export const CLIENT_HEADER = 'x-thegitai-client';
 export const CLIENT_PLATFORM_HEADER = 'x-thegitai-client-platform';
 export const INSTALL_ID_HEADER = 'x-thegitai-install-id';
+export const DEVICE_ID_HEADER = 'x-thegitai-device-id';
 
 export interface TraceContext {
   traceId: string;
@@ -25,6 +28,14 @@ export interface ServerApiErrorDetails {
   percentLeft?: number;
   autoAvailable?: boolean;
   upgradeUrl?: string;
+  freeResetAvailable?: boolean;
+  plan?: AccountPlan;
+  plans?: PlanOffer[];
+  featuredModels?: string[];
+  planUsage?: number;
+  dashboardUrl?: string;
+  firstMonthOffer?: boolean;
+  modelLabel?: string;
 }
 
 export class ServerApiError extends Error {
@@ -55,6 +66,7 @@ export function createTraceId(): string {
 
 export function createTraceContext(traceId = createTraceId()): TraceContext {
   const installId = getInstallId();
+  const deviceId = getDeviceId();
   return {
     traceId,
     headers: {
@@ -62,6 +74,7 @@ export function createTraceContext(traceId = createTraceId()): TraceContext {
       [CLIENT_HEADER]: 'cli',
       [CLIENT_PLATFORM_HEADER]: `${process.platform}/${process.arch}`,
       ...(installId ? { [INSTALL_ID_HEADER]: installId } : {}),
+      ...(deviceId ? { [DEVICE_ID_HEADER]: deviceId } : {}),
     },
   };
 }
@@ -399,6 +412,41 @@ export function failureDetails(data: any): ServerApiErrorDetails {
       : {}),
     ...(error.autoAvailable === true ? { autoAvailable: true } : {}),
     ...(isWebUrl(error.upgradeUrl) ? { upgradeUrl: error.upgradeUrl } : {}),
+    ...(error.freeResetAvailable === true ? { freeResetAvailable: true } : {}),
+    ...(isAccountPlan(error.plan) ? { plan: error.plan } : {}),
+    ...upgradeChoiceDetails(error),
+    ...(error.firstMonthOffer === true ? { firstMonthOffer: true } : {}),
+    ...(typeof error.modelLabel === 'string' && error.modelLabel.trim()
+      ? { modelLabel: error.modelLabel.trim().slice(0, 80) }
+      : {}),
+  };
+}
+
+const ACCOUNT_PLANS: readonly AccountPlan[] = ['free', 'lite', 'plus', 'pro', 'ultra'];
+
+function isAccountPlan(value: unknown): value is AccountPlan {
+  return ACCOUNT_PLANS.some((plan) => plan === value);
+}
+
+function upgradeChoiceDetails(error: any): Partial<ServerApiErrorDetails> {
+  const plans: PlanOffer[] = (Array.isArray(error.plans) ? error.plans : []).filter(
+    (row: any) =>
+      isAccountPlan(row?.plan) &&
+      row.plan !== 'free' &&
+      typeof row.name === 'string' &&
+      Number.isFinite(row.price) &&
+      Number.isFinite(row.usage) &&
+      isWebUrl(row.url),
+  );
+  if (!plans.length) return {};
+  const featuredModels = (Array.isArray(error.featuredModels) ? error.featuredModels : [])
+    .filter((name: unknown): name is string => typeof name === 'string' && name.trim().length > 0)
+    .slice(0, 12);
+  return {
+    plans,
+    ...(featuredModels.length ? { featuredModels } : {}),
+    ...(Number.isFinite(error.planUsage) ? { planUsage: Number(error.planUsage) } : {}),
+    ...(isWebUrl(error.dashboardUrl) ? { dashboardUrl: error.dashboardUrl } : {}),
   };
 }
 

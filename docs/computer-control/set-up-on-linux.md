@@ -1,32 +1,50 @@
-# Set Up Computer Control on Linux
+# Computer use on Linux with TheGitAI (Wayland and X11)
 
 Also at [thegit.ai/docs/computer-control/set-up-on-linux](https://thegit.ai/docs/computer-control/set-up-on-linux)
 
-Run this in a terminal inside your desktop session:
+TheGitAI is an AI coding agent with computer use on Linux. It can open native apps, read their windows, click controls and type. With the Computer Control helper installed, you can ask the CLI or desktop app to fix a bug, launch your project and check the fix through the same menus your users see.
+
+Comparing agents? See [whether Codex or Claude computer use works on Linux](https://thegit.ai/blog/does-codex-or-claude-computer-use-work-on-linux).
+
+## Can I keep using my computer?
+
+Yes. Choose **Allow in the background** to give TheGitAI a separate desktop. You can watch the preview or minimize it while you keep typing. Choose **Allow on my screen** when you need it to work in a window you already have open. Press **Esc** to stop on-screen control.
+
+[Watch TheGitAI use FreeCAD in the background](https://www.youtube.com/watch?v=2K3klt4DNYc&t=13s). In this GNOME Wayland example, the agent builds a turbine rotor through the FreeCAD interface while the user switches windows on the main desktop.
+
+## Set up Computer Control
+
+[Install the CLI or desktop app](https://thegit.ai/download) first. Open a terminal on your Linux desktop and run the helper installer.
 
 ```bash
 curl -fsSL https://thegit.ai/computer/install | bash
 ```
 
-Then start a new TheGitAI session. If TheGitAI cannot use apps on your desktop yet, it tells you, and everything else keeps working. [Tell us which desktop you use](https://thegit.ai/report) and we will add it.
+Then ask again in the same chat. If you're unsure which row applies, check the desktop and session type in your system settings.
 
-## GNOME
+| Linux desktop | On your screen | In the background |
+| --- | --- | --- |
+| GNOME on Wayland | Log out and back in once to load the extension. Restart if needed. | Ready after installation. |
+| KDE Plasma on Wayland | Ready without logging out. | Ready after installation. The preview window needs GTK 4. |
+| X11 desktops | Use your current desktop. | Requires Xephyr or Xvfb and a window manager. |
 
-Background mode works right away.
+If the KDE preview won't open, install GTK 4 with your package manager.
 
-To let TheGitAI work on your own screen, log out and back in once, so GNOME loads its extension. Restart if that does not load it.
-
-## KDE Plasma
-
-Both modes work right after the install, with no extension and no logout. The small window that shows the background screen needs GTK 4. If TheGitAI says it cannot open, install `gtk4` with your package manager.
-
-## X11 desktops
-
-Working in the background needs Xephyr or Xvfb, and a window manager, which most X11 desktops already have. If TheGitAI says one is missing, install it with your package manager, for example:
+If TheGitAI reports missing X11 tools on Ubuntu or Debian, install Xephyr and the Openbox window manager.
 
 ```bash
 sudo apt install xserver-xephyr openbox
 ```
+
+## Check that background control works
+
+With a desktop calculator installed and closed, try this request in the CLI or desktop app.
+
+> Open Calculator on your background screen. Click the buttons for 17 × 23, then click equals. Leave the result visible so I can check it.
+
+Choose **Allow in the background**. While the agent clicks, type in an editor on your own desktop. Look for **391** in the calculator preview and check that your typing stayed in the editor.
+
+Some apps ignore background input. On X11, TheGitAI can't copy and paste between the two screens. See [screen modes and permissions](your-screen-or-the-background.md) and [troubleshooting](if-something-blocks-it.md). If your desktop is unsupported, [tell us which one you use](https://thegit.ai/report).
 
 ## Remove it
 

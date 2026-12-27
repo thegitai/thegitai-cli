@@ -218,12 +218,16 @@ export function autoOptionLabel(label: string): string {
   return /^Auto \((.+)\)$/.exec(label)?.[1] ?? label;
 }
 
+export function lockedModelName(model: Pick<ServerModelInfo, 'label' | 'auto'>): string {
+  return model.auto ? model.label : modelDisplayName(model.label);
+}
+
 export function modelLockMessage(model: Pick<ServerModelInfo, 'label' | 'locked' | 'auto'>): string {
-  const name = model.auto ? model.label : modelDisplayName(model.label);
+  const name = lockedModelName(model);
   if (model.locked === 'auto-only') {
     return `Only Auto options run until your plan renews. Pick one of them instead of ${name}.`;
   }
-  return `${name} needs a Plus or Pro plan.`;
+  return `${name} needs a paid plan.`;
 }
 
 export function resolveRunModel(value: string, serverModels: ServerModelsResponse): number {
@@ -294,15 +298,19 @@ export function validateServerModel(
 export interface ResumedSessionModel {
   modelId: number;
   fellBack: boolean;
+  planLocked?: true;
 }
 
 export function resolveResumedSessionModel(
   storedModelId: number,
   serverModels: ServerModelsResponse,
 ): ResumedSessionModel {
-  if (serverModels.models.some((model) => model.id === storedModelId)) {
+  const stored = serverModels.models.find((model) => model.id === storedModelId);
+  const unlockedId = serverModels.models.find((model) => !model.locked)?.id;
+  if (stored && (stored.locked !== 'plan' || unlockedId == null)) {
     return { modelId: storedModelId, fellBack: false };
   }
+  if (stored) return { modelId: unlockedId!, fellBack: true, planLocked: true };
   const fallbackId = serverModels.models[0]?.id;
   return {
     modelId: fallbackId ?? storedModelId,

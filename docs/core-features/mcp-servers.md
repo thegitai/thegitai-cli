@@ -59,7 +59,7 @@ ai mcp add-json local-tools '{"command":"my-mcp-server","args":[],"env":{}}'
 Configuration is saved for your user on this machine, in `mcp.json` under the
 TheGitAI state directory. `ai mcp list` prints the exact path. On Linux and macOS,
 the default is `~/.local/state/thegitai/mcp.json` (or under `XDG_STATE_HOME`);
-on Windows it is `%LOCALAPPDATA%\thegitai\mcp.json`. The file uses an
+on Windows it is `%USERPROFILE%\.thegitai\mcp.json`. The file uses an
 `mcpServers` object keyed by server name; each
 entry accepts `disabled` and an optional `timeout` in milliseconds (1,000–300,000,
 default 60,000). The CLI does not load project `.mcp.json` files.

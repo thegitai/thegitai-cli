@@ -18,6 +18,12 @@ Use `ai -p "<request>"` to run one request from a shell script, cron, or CI.
 Capture the final answer from stdout and check the exit status.
 [See scripting examples](scripting.md).
 
+## Long command logs and searches
+
+The CLI includes warnings even when a foreground command succeeds. It shows the beginning and end of a long log and saves the captured output in a private temporary folder on your computer. The agent can read specific lines there without running the command again. If a stream exceeds 1,048,576 characters, the saved log marks the missing middle.
+
+Long code searches use the same folder. The saved results respect the requested match limit.
+
 ## Keys to know first
 
 | Key | What it does |
@@ -41,6 +47,10 @@ Capture the final answer from stdout and check the exit status.
 ## Notifications
 
 Press **Ctrl+G** or run `/notify` to turn desktop notifications on or off. One arrives when a turn ends and when a permission prompt or a question is waiting for you, but only while the terminal is in the background. TheGitAI remembers the choice between sessions.
+
+## Around the holidays
+
+From December 15 to 30, a new session opens on a small Christmas tree drawn like `git log --graph`, with lights that twinkle. On December 31 and January 1, the new year lands as a commit on top of the old one. The picture goes away with your first message, follows your computer's date, and is gone on January 2. In a short terminal you see only the greeting.
 
 ## Next
 

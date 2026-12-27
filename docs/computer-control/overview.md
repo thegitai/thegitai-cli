@@ -1,10 +1,10 @@
-# Computer Control
+# Computer Use on Linux, macOS and Windows
 
 Also at [thegit.ai/docs/computer-control/overview](https://thegit.ai/docs/computer-control/overview)
 
 [![TheGitAI Computer Control](https://img.youtube.com/vi/2K3klt4DNYc/maxresdefault.jpg)](https://youtu.be/2K3klt4DNYc)
 
-TheGitAI can use the apps on your computer: it looks at the screen, clicks and types. You choose where it works when it asks for permission. Computer Control is in beta, and it works in both the CLI and the desktop app.
+TheGitAI is an AI agent that can control your computer. The feature is called **Computer Control**, and it brings computer use to **Linux (Wayland and X11), macOS, and Windows**, from both the CLI and the desktop app. Using vision and native OS input, the agent can inspect windows, click controls, type into desktop applications, and verify real UI workflows - either on your active screen or, on Linux and macOS, inside an isolated background session you can pause and take over anytime.
 
 ## Install
 
@@ -20,7 +20,7 @@ On Windows, run this in PowerShell:
 curl.exe -fLO https://thegit.ai/computer/TheGitAI-Computer-Setup.exe; .\TheGitAI-Computer-Setup.exe
 ```
 
-Then start a new TheGitAI session.
+Then ask again in the same chat. You don't need a new session.
 
 | Your computer | Next step |
 | --- | --- |

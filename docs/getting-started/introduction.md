@@ -2,9 +2,11 @@
 
 Also at [thegit.ai/docs/getting-started/introduction](https://thegit.ai/docs/getting-started/introduction)
 
-TheGitAI is an AI coding agent with a CLI and a desktop app. Give it the outcome you want: it can investigate the repository, change code across
-files, run the real project, keep services alive, verify the result, update the
-documentation, and explain what is ready to review.
+TheGitAI is a next-gen multimodal AI coding agent across CLI, desktop app, and
+Chrome for Linux, macOS, and Windows. Give it the outcome you want: it
+understands complex codebases, ships multi-file features, runs your project and
+background services, verifies real changes, and extends into your signed-in
+browser and native desktop applications.
 
 The session stays anchored to the repository in your current directory. Local
 repository search, file edits, shell commands, approvals, and recovery run on

@@ -62,7 +62,8 @@ Ask the agent to create an image when you need an icon, mockup, illustration,
 banner, or other visual asset. The agent saves a PNG under TheGitAI's local
 state directory on your machine (for example `~/.local/state/thegitai/generated_images/`
 on Linux) and reports the file path. Each successful generation is billed as a
-metered usage charge on your account. A turn can generate at most five images.
+metered usage charge on your account. Without a plan, one message can generate at most
+five images; paid plans have no limit per message.
 Older generated files are cleaned up after about 30 days. Image generation is
 not available in Plan mode.
 

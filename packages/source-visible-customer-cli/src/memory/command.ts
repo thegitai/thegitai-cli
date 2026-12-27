@@ -2,6 +2,7 @@ import type { MemoryTopic } from '../api/contracts.js';
 import {
   deleteMemoryTopic,
   isMemoryEnabled,
+  isProjectMemoryEnabled,
   listMemoryTopics,
   memoryFolders,
   readMemoryTopicFile,
@@ -9,7 +10,7 @@ import {
 } from './store.js';
 
 const USAGE =
-  'Usage: /memory, /memory show <number>, /memory delete <number>, /memory off, /memory on';
+  'Usage: /memory, /memory show <number>, /memory delete <number>, /memory off, /memory on, /memory project off, /memory project on';
 
 const shownListings = new Map<string, Array<Pick<MemoryTopic, 'scope' | 'name'>>>();
 
@@ -21,10 +22,11 @@ function listing(rootDir: string, env: NodeJS.ProcessEnv): string {
   const topics = listMemoryTopics(rootDir, env);
   const folders = memoryFolders(rootDir, env);
   shownListings.set(folders.project, topics.map(({ scope, name }) => ({ scope, name })));
-  const status = isMemoryEnabled(env)
-    ? 'Memory is on. Notes stay on this computer.'
-    : 'Memory is off. Saved notes are kept but not used.';
-  if (topics.length === 0) return `${status}\n\nNothing saved yet.`;
+  const status = [
+    isMemoryEnabled(env) ? 'Memory is on. Notes stay on this computer.' : 'Memory is off everywhere. Saved notes are kept.',
+    isProjectMemoryEnabled(rootDir, env) ? '' : 'Memory is off for this project, including personal topics.',
+  ].filter(Boolean).join('\n');
+  if (topics.length === 0) return `${status}\n\nNothing saved yet.\n\n${USAGE}`;
   const section = (title: string, scope: MemoryTopic['scope']) => {
     const lines = topics.flatMap((topic, index) =>
       topic.scope === scope
@@ -50,8 +52,9 @@ export function runMemoryCommand(
 ): string {
   const trimmed = args.trim();
   if (!trimmed || trimmed === 'list') return listing(rootDir, env);
-  if (trimmed === 'off' || trimmed === 'on') {
-    setMemoryEnabled(trimmed === 'on', env);
+  const toggle = trimmed.match(/^(project\s+)?(off|on)$/);
+  if (toggle) {
+    setMemoryEnabled(toggle[2] === 'on', env, toggle[1] ? rootDir : undefined);
     return listing(rootDir, env);
   }
   const match = trimmed.match(/^(show|delete)\s+(\d+)$/);

@@ -18,6 +18,7 @@ import {
   writeProjectFile,
   writeProjectFileBuffer,
 } from './patcher.js';
+import { replaceSecretValues } from './secret-preview.js';
 import { gitAvailable } from './git-available.js';
 
 const MAX_CHECKPOINTS = 20;
@@ -587,9 +588,6 @@ export function hasFreshFullReadCoverage(
   return false;
 }
 
-const SENSITIVE_VALUE_PATTERN =
-  /\b([A-Z0-9_]*(?:API[_-]?KEY|TOKEN|SECRET|PASSWORD|CREDENTIALS(?:[_-]|$)|CREDENTIAL(?:[_-]|$)|PRIVATE[_-]?KEY)[A-Z0-9_]*)\b\s*[:=]\s*(['"]?)([^\s'",;]+)/gi;
-
 const PEM_BLOCK_PATTERN =
   /-----BEGIN [^-]*(?:PRIVATE KEY|SECRET KEY|OPENSSH PRIVATE KEY)[\s\S]*?-----END [^-]*(?:PRIVATE KEY|SECRET KEY|OPENSSH PRIVATE KEY)-----/gi;
 
@@ -633,17 +631,11 @@ export function redactContentWithStableTokens(
     tokens.push(token);
     return token;
   });
-  next = next.replace(
-    SENSITIVE_VALUE_PATTERN,
-    (_match, key: string, quote: string, value: string) => {
-      if (value.startsWith('[REDACTED:')) {
-        return `${key}=${quote}${value}${quote}`;
-      }
-      const token = createRedactionToken(state, value, filePath, hash);
-      tokens.push(token);
-      return `${key}=${quote}${token}${quote}`;
-    },
-  );
+  next = replaceSecretValues(next, (value) => {
+    const token = createRedactionToken(state, value, filePath, hash);
+    tokens.push(token);
+    return token;
+  });
   return { content: next, tokens };
 }
 

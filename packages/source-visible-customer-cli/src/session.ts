@@ -86,17 +86,6 @@ export interface SessionState {
   autoYes: boolean;
   agentMode: AgentMode;
   maxToolSteps: number;
-
-
-
-
-
-
-
-
-
-
-
   maxToolStepsWasExplicit: boolean;
   onStatus: (message: string) => void;
   onContextLog: (message: string) => void;
@@ -141,7 +130,6 @@ export interface CreateSessionOptions {
   modelId: number;
   maxToolSteps?: number;
 
-  maxToolStepsWasExplicit?: boolean;
   requestPermission?: PermissionRequester | null;
   requestSudoPassword?: SudoPasswordRequester | null;
   requestUserInput?:
@@ -169,8 +157,7 @@ export function createSession({
   autoYes = false,
   agentMode,
   modelId,
-  maxToolSteps = DEFAULT_MAX_TOOL_STEPS,
-  maxToolStepsWasExplicit = false,
+  maxToolSteps,
   requestPermission = null,
   requestSudoPassword = null,
   requestUserInput = null,
@@ -197,7 +184,7 @@ export function createSession({
     autoYes: initialAgentMode === 'auto-accept',
     agentMode: initialAgentMode,
     maxToolSteps: clampInteger(maxToolSteps, DEFAULT_MAX_TOOL_STEPS, 128),
-    maxToolStepsWasExplicit: maxToolStepsWasExplicit === true,
+    maxToolStepsWasExplicit: Number.isFinite(maxToolSteps) && Number(maxToolSteps) > 0,
     onStatus: onStatus ?? defaultStatus,
     onContextLog: onContextLog ?? defaultContextLog,
     onToolEvent,

@@ -13,13 +13,13 @@ Memory is a set of topics, such as `deploy` or `code-style`. Each topic is a Mar
 | Project | This project only | `~/.local/state/thegitai/projects/<project>/memory/` |
 | Personal | Every project | `~/.local/state/thegitai/memory/` |
 
-On Windows they are under `%LOCALAPPDATA%\thegitai`. Each folder has an `INDEX.md` listing its topics. You can edit or delete the files in any text editor. Notes saved by an earlier version become topic files the first time you use this one.
+On Windows they are under `%USERPROFILE%\.thegitai`. Each folder has an `INDEX.md` listing its topics. You can edit or delete the files in any text editor.
 
 ## When memory is used
 
-A topic is added to your message only when it applies to what you asked, so most messages carry none. TheGitAI can also search your memory while it works. Topics travel with your request so the agent can read them for that turn, and they are not kept afterwards.
+TheGitAI uses a saved note when it applies to what you asked. Entries can go out of date, so it checks them against your project before relying on them.
 
-Entries can go out of date, so TheGitAI checks them against your code before relying on them.
+If a decision changes, tell TheGitAI what changed. It updates or forgets just that entry and keeps the rest of the topic. For example, if your team changes its review process, you can ask it to forget just the old review schedule.
 
 ## Manage your memory
 
@@ -28,7 +28,11 @@ Entries can go out of date, so TheGitAI checks them against your code before rel
 | `/memory` | List your topics, where they are saved and when each was updated. |
 | `/memory show <number>` | Show a topic's file. |
 | `/memory delete <number>` | Delete a topic. |
-| `/memory off` | Stop saving and using memory. Your topics are kept. |
-| `/memory on` | Turn memory back on. |
+| `/memory project off` | Pause reads and saves for both personal and project topics here. |
+| `/memory project on` | Allow memory here when it is on globally. |
+| `/memory off` | Pause memory everywhere. |
+| `/memory on` | Resume memory except in projects where you paused it. |
+
+Both switches start on. Pausing keeps your files and existing conversation history. You can also change these settings in [Desktop](../desktop/memory.md).
 
 For a rule that should apply to every task, use [project instructions](project-instructions.md) instead.

@@ -12,7 +12,7 @@ It works on Apple Silicon and Intel.
 
 ## Allow two permissions
 
-A window opens when the install finishes. Allow both, then start a new TheGitAI session:
+A window opens when the install finishes. Allow both, then ask again in the same chat:
 
 - **Accessibility**, to read and control apps.
 - **Screen Recording**, to show their screens to you and the model.

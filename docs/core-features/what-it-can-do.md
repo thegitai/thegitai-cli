@@ -132,9 +132,8 @@ OpenAI, Anthropic, Google, xAI, DeepSeek, Moonshot AI, Z.ai, MiniMax, and
 Thinking Machines. Each
 entry is selected for serious coding work, with complementary tradeoffs in speed,
 depth, and cost.
-Only one model is active at a time. You can switch it mid-session without
-clearing your conversation, and you do not need to provide separate provider
-API keys.
+Only one model is active at a time, and you can switch freely mid-session
+without clearing your conversation.
 
 See [Models](models.md) for Auto and how to switch.
 

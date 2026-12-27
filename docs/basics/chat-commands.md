@@ -13,9 +13,10 @@ prompts, except `/<skill>`, which runs one of your skills.
 | `/skills` | List your personal, project and built-in skills, and any that failed to load. |
 | `/skills add <source>` | Install a skill from GitHub or a local folder; add `--project` to install it into this project. |
 | `/<skill> [what to do]` | Run one of your skills. Skills appear in the `/` command picker. |
-| `/memory` | List the memory topics TheGitAI has saved on this computer; also `show`, `delete`, `off` and `on`. See [Memory](../core-features/memory.md). |
+| `/memory` | List local topics, `show` or `delete` a topic, or turn memory `off` or `on` globally or with `/memory project off` and `/memory project on`. See [Memory](../core-features/memory.md). |
 | `/about` | Show the installed version and platform information. |
 | `/usage` | Show account usage percentage and reset times. |
+| `/usage reset` | Use your free monthly reset of the 5-hour and weekly limits (Plus and Pro). Run it again to confirm. |
 | `/model` | List the supported models and pick one interactively. |
 | `/model <id>` | Switch the active model without clearing history. |
 | `/resume` | Choose a saved local session for this repo and resume it. |

@@ -1,5 +1,6 @@
 import type { AccountUsage } from './api/contracts.js';
 import type { QuotaNotice } from './quota-notice.js';
+import { upgradePitchLine, upgradePitchLines } from './upgrade-pitch.js';
 import { USAGE_WINDOWS } from './usage.js';
 
 function resetDescription(resetsAt: number, now: number): string {
@@ -17,9 +18,9 @@ function resetDescription(resetsAt: number, now: number): string {
   return `Usage starts resetting in ${remaining}, at ${time}.`;
 }
 
-export function createUsageNoticeTracker() {
+export function createUsageWarningTracker() {
   const shown = new Map<string, number>();
-  return (usage: AccountUsage, now = Date.now()): QuotaNotice | null => {
+  return (usage: AccountUsage, now = Date.now()) => {
     let urgent: { label: string; window: string; used: number; threshold: number; resetsAt: number } | null = null;
     for (const [label, window] of USAGE_WINDOWS) {
       const left = usage?.percentLeft?.[window];
@@ -38,12 +39,34 @@ export function createUsageNoticeTracker() {
     shown.set(urgent.window, urgent.threshold);
     const percent = urgent.used === 100 ? 'over 99%' : `${Math.floor(urgent.used)}%`;
     return {
+      window: urgent.window,
+      summary: `You've used ${percent} of your ${urgent.label.toLowerCase()} allowance.`,
+      reset: resetDescription(urgent.resetsAt, now),
+    };
+  };
+}
+
+export function createUsageNoticeTracker() {
+  const warning = createUsageWarningTracker();
+  return (usage: AccountUsage, now = Date.now()): (QuotaNotice & { liveBody: string }) | null => {
+    const notice = warning(usage, now);
+    if (!notice) return null;
+    const resetHelps = usage?.freeReset?.canReset === true
+      && (['5-hourly', 'weekly'] as const).some((window) => (usage?.percentLeft?.[window] ?? 100) <= 20);
+    const upgradeUrl = usage?.plan === 'free' ? usage.upgradeUrl : undefined;
+    const body = [
+      notice.summary,
+      notice.reset,
+      resetHelps && 'Your free reset is available. Run /usage reset to clear your 5-hour and weekly limits now.',
+      ...(upgradeUrl ? ['', ...upgradePitchLines(upgradeUrl, usage.firstMonthOffer === true), ''] : []),
+      'Run /usage for details.',
+    ].filter((line) => line !== false).join('\n');
+    return {
       title: 'Usage notice',
-      body: [
-        `You've used ${percent} of your ${urgent.label.toLowerCase()} allowance.`,
-        resetDescription(urgent.resetsAt, now),
-        'Run /usage for details.',
-      ].join('\n'),
+      body,
+      liveBody: upgradeUrl
+        ? [notice.summary, notice.reset, upgradePitchLine(upgradeUrl, usage.firstMonthOffer === true)].join('\n')
+        : body,
     };
   };
 }

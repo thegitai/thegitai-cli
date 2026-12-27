@@ -33,7 +33,16 @@ export interface CliReleaseInfo {
   latestVersion: string;
 }
 
-export type AccountPlan = 'free' | 'plus' | 'pro';
+export type AccountPlan = 'free' | 'lite' | 'plus' | 'pro' | 'ultra';
+
+export interface PlanOffer {
+  plan: Exclude<AccountPlan, 'free'>;
+  name: string;
+  price: number;
+  firstPrice?: number;
+  usage: number;
+  url: string;
+}
 
 export interface AccountUsage {
   percentLeft: Record<'5-hourly' | 'weekly' | 'monthly', number>;
@@ -42,6 +51,22 @@ export interface AccountUsage {
   autoOnly?: true;
   autoPercentLeft?: number;
   autoExtraSpent?: true;
+  freeReset?: AccountFreeReset;
+  upgradeUrl?: string;
+  prices?: Partial<Record<Exclude<AccountPlan, 'free'>, number>>;
+  plans?: PlanOffer[];
+  featuredModels?: string[];
+  firstMonthOffer?: true;
+}
+
+export interface AccountFreeReset {
+  used: boolean;
+  canReset: boolean;
+  renewsAt: string;
+}
+
+export interface UsageResetResponse {
+  usage: AccountUsage;
 }
 
 export interface WhoAmIResponse {
@@ -190,11 +215,14 @@ export type MemoryScope = 'personal' | 'project';
 
 export type MemoryTopicType = 'preference' | 'correction' | 'fact' | 'decision';
 
-export interface MemoryTopic {
+export interface MemoryTopicRef {
   name: string;
   scope: MemoryScope;
-  description: string;
   type: MemoryTopicType;
+}
+
+export interface MemoryTopic extends MemoryTopicRef {
+  description: string;
   created: string;
   updated: string;
   body?: string;
@@ -209,7 +237,7 @@ export interface ChatTurnRequest {
   mcpTools?: McpToolDefinition[];
   skills?: SkillCatalogueEntry[];
   invokedSkill?: InvokedSkill;
-  memoryTopics?: MemoryTopic[];
+  memoryTopics?: MemoryTopicRef[];
   localClock?: ClientLocalClock;
   reasoningEffort?: import('../reasoning-effort.js').ReasoningEffort;
   clientTurnId: string;

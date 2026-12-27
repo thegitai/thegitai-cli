@@ -86,7 +86,7 @@ is not available in read-only Plan mode. Commands that need an interactive
 `sudo` password run in the foreground instead.
 
 > [!TIP]
-> Ask for the whole loop in one message - *"start the dev server, then check the
+> Ask for the full flow in one message - *"start the dev server, then check the
 > homepage renders and fix anything that looks off"* - and the agent will launch
 > the server as a background job, work against it live, and wrap it up when the
 > task is done.

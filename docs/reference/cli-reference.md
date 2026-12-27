@@ -102,6 +102,7 @@ Used inside an interactive session:
 | `/mcp` | Check MCP connections and list available tools. |
 | `/about` | Show the installed version and platform information. |
 | `/usage` | Show account usage percentage and reset times. |
+| `/usage reset` | Use your free monthly reset of the 5-hour and weekly limits (Plus and Pro). |
 | `/model` | List supported models and pick one. |
 | `/model <id>` | Switch the active model without clearing history. |
 | `/resume` | Resume a saved session for this repo. |

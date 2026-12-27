@@ -1,0 +1,31 @@
+# AI UI Testing for Web and Desktop Apps
+
+Also at [thegit.ai/docs/core-features/ui-testing](https://thegit.ai/docs/core-features/ui-testing)
+
+TheGitAI can test your interface the way a person does. It starts your app, clicks through it, looks at the result, and fixes the code in the same chat.
+
+## Choose what to use
+
+| What you are testing | What to use | Set up |
+| --- | --- | --- |
+| A web page running locally | Playwright | Use the copy in your project, or [add it as an MCP server](mcp-servers.md) |
+| A web app you have to sign in to | [Browser Control](../browser-control/overview.md) | [Install the Chrome extension](../browser-control/install-the-extension.md) |
+| A desktop app on Linux, macOS or Windows | [Computer Control](../computer-control/overview.md), our computer use feature | [Install the helper](../computer-control/overview.md#install) |
+
+## Describe the steps
+
+Name each step and what should happen at the end.
+
+> Start the app and sign up as a new user on a 375 px wide screen. Tell me every step that looks broken. Then fix the first one and run the same steps again.
+
+> Build the desktop app, open Settings, switch the theme and restart it. Check that the theme was kept.
+
+On Linux and macOS, choose **Allow in the background** to keep using your computer while it tests a desktop app.
+
+## Keep the test
+
+A check in chat runs once. To catch the same bug next time, ask for a permanent test:
+
+> Add that signup flow to our Playwright suite and run it.
+
+Then run the suite in CI as usual. To have the agent look into a failure from CI, see [Run from a script](../cli/scripting.md).

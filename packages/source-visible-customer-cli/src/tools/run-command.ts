@@ -4,6 +4,8 @@ import {
   getBlockedCommandReason,
   runCommand,
 } from '../executor.js';
+import { ensureSessionScratchDir } from '../scratch-dir.js';
+import { boundCommandOutput, commandOutput } from '../tool-output.js';
 import { ensurePermission } from '../permissions.js';
 import { isTuiMode } from '../runtime-mode.js';
 import { redactConnectionStringCredentials } from '../secret-preview.js';
@@ -13,8 +15,6 @@ import {
   invalidateShellDiagnosticsCache,
 } from './shell-diagnostics.js';
 import { ToolContext, ToolResponse } from './types.js';
-
-const MAX_OUTPUT_CHARS = 4000;
 
 export async function runShellCommand(
   context: ToolContext,
@@ -86,34 +86,16 @@ export async function runShellCommand(
   invalidateShellDiagnosticsCache(rootDir);
   const diagnostics = buildDeferredShellDiagnostics('run_command');
 
-
-
-
-  const output =
-    typeof result.output === 'string'
-      ? boundCommandOutput(redactConnectionStringCredentials(result.output))
-      : result.output;
-
   return {
     ok: result.exitCode === 0,
     command,
     exitCode: result.exitCode,
     timedOut: result.timedOut,
-    output,
+    ...(result.captureTruncated ? { captureTruncated: true } : {}),
+    ...commandOutput(result.output, ensureSessionScratchDir),
     diagnostics,
     repoHint,
   };
-}
-
-export function boundCommandOutput(output: string): string {
-  if (output.length <= MAX_OUTPUT_CHARS) return output;
-  const headSize = Math.floor(MAX_OUTPUT_CHARS * 0.2);
-  const tailSize = MAX_OUTPUT_CHARS - headSize;
-  return (
-    output.slice(0, headSize) +
-    `\n\n... (${output.length - headSize - tailSize} chars truncated) ...\n\n` +
-    output.slice(-tailSize)
-  );
 }
 
 async function runBackgroundCommand(

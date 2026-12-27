@@ -56,13 +56,17 @@ before anything is written to the database.
 What the server does keep:
 
 - **Your account** - email, hashed password, and signup/verification/login dates.
+- **Your logins** - device name, a random install id, and a one-way hash of your
+  computer's system id. The system id itself never leaves your machine.
+- **IP addresses** - collected for security and to prevent abuse. Deleted 90 days
+  after you last used them.
 - **Usage totals** - cost, model, session id, and timestamp per request, for
   quotas and your usage view. No prompt or code content.
 - **Saved sessions** - session name, project folder, git branch, model, message
   count, and the paths of the files the agent worked on, never what is in them.
 - **Request logs** - account id, endpoint, status, timing, error code and category (never the error message), client
-  OS and version, and a salted one-way hash of your IP address. The IP address
-  itself is never stored. Deleted after 30 days.
+  OS and version, and a salted one-way hash of your IP address. Deleted after
+  30 days.
 
 Deeper diagnostic telemetry, which does capture prompt and tool detail, is enabled
 only for internal admin accounts under an explicit debug flag. It is never
@@ -89,7 +93,11 @@ output and agent actions must be reviewed before you rely on them, and describe 
 limits of our liability for data loss or exposure.
 
 The Terms allow one personal account per person unless TheGitAI approves an
-organisation, testing, or operator exception in writing. Local session history
+organisation, testing, or operator exception in writing. Free accounts are
+compared with each other, by rules and by an AI model, using account details such
+as email addresses and device names, and never your prompts or code. A free account can be asked to verify a phone number, have a
+sign-in refused, or be disabled as a duplicate; if that happens to you by
+mistake, email support@thegit.ai. Local session history
 remains available on the user's computer. Continuing a saved session through
 the service requires the TheGitAI account used for that session.
 

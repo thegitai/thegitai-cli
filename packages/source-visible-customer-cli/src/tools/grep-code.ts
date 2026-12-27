@@ -10,6 +10,8 @@ import {
   listProjectFiles,
   shouldIgnorePath,
 } from '../scanner.js';
+import { ensureSessionScratchDir } from '../scratch-dir.js';
+import { searchOutput } from '../tool-output.js';
 import { clampInteger } from '../utils.js';
 import {
   getRipgrepPathCandidates,
@@ -22,7 +24,6 @@ import {
 import { ToolResponse } from './types.js';
 
 const MAX_RESULTS = 200;
-const MAX_OUTPUT_CHARS = 8000;
 const MAX_FALLBACK_FILE_BYTES = 512 * 1024;
 const MAX_FALLBACK_FILES_TO_SCAN = 5000;
 
@@ -142,20 +143,6 @@ function shouldSkipFallbackFile(rootDir: string, filePath: string): boolean {
   }
 }
 
-function normalizeMatches(raw: string, limit: number): {
-  matchCount: number;
-  matches: string;
-} {
-  const limitedLines = raw.split('\n').filter(Boolean).slice(0, limit);
-  const limited = limitedLines.join('\n');
-  const matchCount = limitedLines.length;
-  const matches =
-    limited.length > MAX_OUTPUT_CHARS
-      ? `${limited.slice(0, MAX_OUTPUT_CHARS)}\n... (truncated)`
-      : limited;
-  return { matchCount, matches };
-}
-
 function grepCodeWithoutRipgrep(
   rootDir: string,
   pattern: string,
@@ -198,12 +185,10 @@ function grepCodeWithoutRipgrep(
       }
     }
   }
-  const normalized = normalizeMatches(matches.join('\n'), options.limit);
   return {
     ok: true,
     pattern,
-    matchCount: normalized.matchCount,
-    matches: normalized.matches,
+    ...searchOutput(matches.join('\n'), options.limit, ensureSessionScratchDir),
     searchEngine: 'node_fallback',
     searchMode: literalMode ? 'literal' : 'regex',
     warning:
@@ -322,12 +307,10 @@ export function grepCode(
       limit,
       pattern,
     });
-    const { matchCount, matches } = normalizeMatches(raw, limit);
     return {
       ok: true,
       pattern,
-      matchCount,
-      matches,
+      ...searchOutput(raw, limit, ensureSessionScratchDir),
       searchEngine: 'ripgrep',
       searchMode: 'regex',
     };
@@ -360,12 +343,10 @@ export function grepCode(
             searchMode: 'literal',
           };
         }
-        const { matchCount, matches } = normalizeMatches(raw, limit);
         return {
           ok: true,
           pattern,
-          matchCount,
-          matches,
+          ...searchOutput(raw, limit, ensureSessionScratchDir),
           searchEngine: 'ripgrep',
           searchMode: 'literal',
         };

@@ -408,13 +408,13 @@ export async function main(): Promise<void> {
     return;
   }
 
+  const resumedModel =
+    !model && sourceSnapshot?.modelId != null
+      ? models.resolveResumedSessionModel(Number(sourceSnapshot.modelId), serverModels)
+      : null;
   const selectedModelId = model
     ? models.resolveRunModel(model, serverModels)
-    : models.selectServerModel({
-        requestedModelId: sourceSnapshot?.modelId ?? null,
-        cached: cachedModels,
-        serverModels,
-      });
+    : (resumedModel?.modelId ?? models.selectServerModel({ cached: cachedModels, serverModels }));
   const temporaryModelPreferences = model || effort ? { effort } : undefined;
   if (!temporaryModelPreferences) {
     models.updateSelectedModelCache({
@@ -460,8 +460,11 @@ export async function main(): Promise<void> {
       session,
       initialPrompt,
       temporaryModelPreferences,
+      resumedModel,
       usageText: async () =>
         formatUsageText(await auth.fetchWhoamiResponse({ config: authConfig })),
+      accountUsage: async () => (await auth.fetchWhoamiResponse({ config: authConfig })).usage,
+      resetUsage: async () => (await auth.resetAccountUsage({ config: authConfig })).usage,
     });
     if (outcome.signedOut) {
 
